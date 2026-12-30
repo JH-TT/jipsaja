@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>집사자</title>
+<meta name="claude:search" content="무주택자가 소득, 모은 돈, 기존 대출을 넣으면 살 수 있는 집값의 상한을 지역별로 보여 주는 한국 주택 예산 계산기입니다. 대출 한도(LTV, DSR), 월 상환액, 세금과 중개보수를 함께 계산합니다. 흰 바탕에 예산 막대가 있는 휴대폰 앱 모양입니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="내 소득으로 살 수 있는 집값을 계산합니다">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="집사자">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>집사자</h1><p id="sample" hidden>예시 조건으로 계산했어요. <a href="#profile">내 조건 넣기</a></p></header>
+<main>
+  <section id="view-budget">
+    <div class="areas" role="group" aria-label="지역" id="areas"></div>
+    <div id="budget" aria-live="polite"></div>
+    <form class="check" id="check">
+      <h2>봐 둔 집이 있나요?</h2>
+      <label for="price">집값</label>
+      <div class="money"><input id="price" inputmode="numeric" autocomplete="off" placeholder="예: 70,000"><span>만원</span></div>
+      <p class="hint" id="price-hint"></p>
+      <div id="checked" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section id="view-homes" hidden>
+    <h2 class="title">예산 안의 아파트</h2>
+    <div id="homes-ready" hidden>
+      <div class="filters">
+        <div><label for="region">시군구</label><select id="region"></select></div>
+        <div><label for="size">전용면적</label><select id="size">
+          <option value="0-999">전체</option><option value="0-60">60㎡ 이하</option>
+          <option value="60-85">60~85㎡</option><option value="85-999">85㎡ 초과</option></select></div>
+      </div>
+      <p class="hint" id="homes-summary" aria-live="polite"></p>
+      <ul id="homes"></ul>
+      <button type="button" id="more" hidden>더 보기</button>
+    </div>
+    <div id="homes-empty" hidden>
+      <p>아직 실거래가 자료가 연결되지 않았어요. 연결되면 예산 안에서 최근 거래된 아파트가 여기에 나옵니다.</p>
+      <p>그동안은 <a href="https://rt.molit.go.kr/" rel="noopener">국토교통부 실거래가 공개시스템</a>에서 찾은 집값을 예산 화면에 넣어 확인할 수 있어요.</p>
+    </div>
+  </section>
+
+  <section id="view-profile" hidden>
+    <h2 class="title">내 조건</h2>
+    <p class="hint">입력한 내용은 이 기기에만 저장되고 어디로도 보내지 않아요.</p>
+    <form id="profile">
+      <div class="field"><label for="income">세전 연소득</label><div class="money"><input id="income" inputmode="numeric" autocomplete="off"><span>만원</span></div><p class="hint">부부가 함께 대출받으면 합산해 넣으세요.</p></div>
+      <div class="field"><label for="cash">집 사는 데 쓸 수 있는 돈</label><div class="money"><input id="cash" inputmode="numeric" autocomplete="off"><span>만원</span></div><p class="hint">돌려받을 전월세 보증금도 포함하세요.</p></div>
+      <div class="field"><label for="existingPay">지금 갚는 대출의 월 원리금</label><div class="money"><input id="existingPay" inputmode="numeric" autocomplete="off"><span>만원</span></div></div>
+      <div class="field"><label for="monthlyLimit">매달 갚아도 괜찮은 최대 금액</label><div class="money"><input id="monthlyLimit" inputmode="numeric" autocomplete="off"><span>만원</span></div><p class="hint">비우거나 0이면 규제 한도까지 계산해요.</p></div>
+      <div class="field toggle"><label for="firstTime">생애최초로 집을 사요</label><input id="firstTime" type="checkbox"></div>
+      <div class="field"><label for="rateType">금리 유형</label><select id="rateType">
+        <option value="HYBRID_5Y">5년 고정 후 변동(혼합형)</option><option value="PERIODIC_5Y">5년마다 바뀜(주기형)</option>
+        <option value="VARIABLE">변동금리</option><option value="FIXED">만기까지 고정</option></select></div>
+      <div class="pair">
+        <div class="field"><label for="rate">예상 금리</label><div class="money"><input id="rate" inputmode="decimal" autocomplete="off"><span>%</span></div></div>
+        <div class="field"><label for="term">만기</label><select id="term"><option value="10">10년</option><option value="15">15년</option><option value="20">20년</option><option value="30">30년</option><option value="40">40년</option></select></div>
+      </div>
+      <div class="field"><label for="extraCost">등기·이사 등 기타 비용</label><div class="money"><input id="extraCost" inputmode="numeric" autocomplete="off"><span>만원</span></div></div>
+      <a class="button" href="#budget">예산 보기</a>
+      <button type="button" class="quiet" id="reset">예시 조건으로 되돌리기</button>
+    </form>
+    <details><summary>계산 기준</summary>
+      <p><span id="rules"></span> 기준 은행권 규제로 계산합니다. 집이 없는 사람이 아파트를 사서 직접 사는 경우만 다룹니다.</p>
+      <ul>
+        <li>집값의 40~80%까지만 빌릴 수 있습니다(LTV).</li>
+        <li>모든 대출의 연 상환액이 연소득의 40%를 넘을 수 없습니다(DSR). 심사할 때는 미래 금리 상승분을 더합니다.</li>
+        <li>수도권은 집값에 따라 6억, 4억, 2억원까지만 빌릴 수 있고 만기는 30년이 최대입니다.</li>
+        <li>중개보수는 법정 상한에 부가세를 더한 값입니다.</li>
+        <li>디딤돌, 보금자리론 같은 정책대출은 포함하지 않았습니다.</li>
+      </ul>
+      <p>실제 한도는 은행 심사와 신용에 따라 달라지니 계약 전에 은행에서 확인하세요.</p>
+    </details>
+  </section>
+</main>
+<nav aria-label="화면"><a href="#budget">예산</a><a href="#homes">아파트</a><a href="#profile">내 조건</a></nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+name: 배포
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 21 * * *' # 한국 시간 오전 6시
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: ./build.sh
+      - name: 실거래가 수집
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: |
+          if [ -n "$DATA_GO_KR_KEY" ]; then
+            java -cp collector/target/classes kr.jipsaja.collector.Main dist/data
+          else
+            echo "::warning::DATA_GO_KR_KEY가 없어 실거래가 없이 배포합니다"
+          fi
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5
