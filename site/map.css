@@ -12,8 +12,8 @@
 .pin span{font-size:11px;font-weight:500}
 .pin.on{background:var(--roof);border-color:var(--roof);color:var(--on)}
 .pin::before{content:"";position:absolute;inset:-4px}
-#map .maplibregl-ctrl-group{box-shadow:none;border:1px solid #d5d8dd}
-#map .maplibregl-ctrl-group button{width:40px;min-height:40px;height:40px;border-radius:0}
+.maplibregl-map .maplibregl-ctrl-group{box-shadow:none;border:1px solid #d5d8dd}
+.maplibregl-map .maplibregl-ctrl-group button{width:40px;min-height:40px;height:40px;border-radius:0}
 
 .homes{list-style:none;margin:12px 0 0;padding:0}
 .homes li{border-top:1px solid var(--line)}
@@ -38,7 +38,8 @@
 .tips li{margin-bottom:8px}
 
 /* 추천과 Claude에게 묻기 */
-#wish select,#wish-work{width:190px}
+#wish select,#wait select,#wish-work{width:190px}
 .homes .wide{grid-column:1/-1;justify-self:start!important}
 .prompt{white-space:pre-wrap;padding:12px;border-radius:var(--radius);background:var(--field);font-size:14px}
 button:disabled{opacity:.5;cursor:default}
+.map{isolation:isolate;height:320px;margin:12px calc(-1*var(--gutter)) 0;background:var(--field);color:#16181c}

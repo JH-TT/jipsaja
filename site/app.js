@@ -2,6 +2,7 @@ import { maxAffordable, quote, rulesAsOf } from './engine.js';
 import { setupAdvice } from './ai.js';
 import { initHomes } from './homes.js';
 import { setupLoans } from './loans.js';
+import { setupRebuild } from './rebuild.js';
 
 const $ = id => document.getElementById(id);
 const MAN = 10000;
@@ -145,6 +146,7 @@ $('reset').addEventListener('click', () => {
 
 const homes = initHomes({ state, save, input, quote, maxAffordable, won, comma });
 const renderAdvice = setupAdvice({ state, save, input, maxAffordable, won, homes, AREAS });
+const renderRebuild = setupRebuild({ state, save, input, maxAffordable, homes, AREAS, onPlan: renderAdvice });
 
 const renderLoans = setupLoans({ state, save, input, won, row, costs, comma, digits, formatMoney, AREAS, LIMITS, onArea: setArea });
 
@@ -158,7 +160,7 @@ function show() {
     else a.removeAttribute('aria-current');
   }
   if (view === 'homes') homes.render();
-  if (view === 'advice') renderAdvice();
+  if (view === 'advice') { renderAdvice(); renderRebuild(); }
   if (view === 'loans') renderLoans();
   scrollTo(0, 0);
 }

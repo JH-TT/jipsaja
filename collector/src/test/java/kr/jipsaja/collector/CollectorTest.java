@@ -79,6 +79,24 @@ class CollectorTest {
     }
 
     @Test
+    void 재건축_구역을_단지와_이름으로_맞춘다() {
+        var projects = new Projects(List.of(new Projects.Project("11680", "대치우성1차아파트", 5),
+                new Projects.Project("11680", "하안주공6,7단지", 2), new Projects.Project("11680", "1구역(시험삼성2차)", 3),
+                new Projects.Project("11680", "현대아파트", 4), new Projects.Project("11680", "겹침아파트재건축정비사업", 4),
+                new Projects.Project("11680", "새집아파트", 7), new Projects.Project("11740", "은마아파트", 4)));
+        var trades = List.of(old("대치동", "우성1", 1984), old("하안동", "주공6", 1990), old("하안동", "주공7(고층)", 1990),
+                old("시험동", "삼성2차", 1994), old("대치동", "현대", 1990), old("가동", "겹침", 1990), old("나동", "겹침", 1990),
+                old("대치동", "새집", 2024), old("대치동", "은마", 1979));
+        assertEquals(List.of("[\"대치동\",\"우성1\",5,\"대치우성1차아파트\"]", "[\"하안동\",\"주공6\",2,\"하안주공6,7단지\"]",
+                "[\"하안동\",\"주공7(고층)\",2,\"하안주공6,7단지\"]", "[\"시험동\",\"삼성2차\",3,\"1구역(시험삼성2차)\"]"),
+                projects.json(new Region("11680", "서울", "강남구", "REGULATED"), trades), "흔한 이름, 겹치는 이름, 새 단지, 다른 지역은 뺀다");
+    }
+
+    static Trade old(String dong, String apt, int year) {
+        return new Trade(dong, "1", apt, 84.9, year, 7, LocalDate.of(2026, 12, 1), 80_000);
+    }
+
+    @Test
     void 가장_가까운_시설을_찾는다() {
         var home = place(Place.Kind.APT, 37.5, 127, "집");
         var near = new Surroundings(List.of(place(Place.Kind.PARK, 37.51, 127, "먼 공원"),

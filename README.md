@@ -43,9 +43,17 @@ python3 -m http.server -d dist              # http://localhost:8000
 
 ## 추천과 단지 평가
 
+- 고른 단지를 지도에 보여 줄 때는 `site/pins.js`의 `pinMap`을 씁니다.
 - 추천 후보는 `site/ai.js`가 기기 안에서 고릅니다. 비중은 `GOALS`에서 바꿉니다.
 - AI 답변은 Claude 앱이나 웹을 질문이 채워진 상태로 열어 받습니다. 공개 저장소라 API 키를 두지 않습니다. 긴 질문은 주소에 담지 않고 복사해 붙여 넣게 합니다.
 - 질문에 연소득, 모은 돈, 기존 대출은 넣지 않습니다. 보내는 내용을 바꾸면 화면의 안내도 함께 바꿉니다.
+
+## 몸테크 후보
+
+- `site/rebuild.js`가 예산 안의 낡은 단지를 기기 안에서 고릅니다. 비중은 `WEIGHTS`, 기준 나이는 `LEGAL_AGE`에서 바꿉니다.
+- 새 아파트와의 값 차이는 같은 동의 10년 이내 단지와 비교하고, 세 곳이 안 되면 시군구 전체와 비교합니다.
+- 재건축 단계는 `collector/src/main/resources/projects.tsv`에 있고 `Projects`가 단지와 이름으로 맞춥니다. 1년에 한 번 나오는 [전국 도시정비사업 통합 데이터](https://www.data.go.kr/data/15160169/fileData.do)를 받아 저장소 맨 위에서 `java -cp collector/target/classes kr.jipsaja.collector.Projects 원본.csv 기준일`을 실행하면 갱신됩니다. `site/rebuild.js`의 `STAGE_DATE`와 `index.html`의 안내에 적힌 시점도 고칩니다.
+- 규제지역(`REGULATED`)은 모두 투기과열지구이자 토지거래허가구역이라고 보고 안내합니다. 지정이 달라지면 문구도 고칩니다.
 
 ## 배포
 

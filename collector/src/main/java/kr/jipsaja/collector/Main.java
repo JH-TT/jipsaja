@@ -37,6 +37,8 @@ public final class Main {
         List<String> index = new ArrayList<>();
         var locator = new Locator(places);
         var surroundings = new Surroundings(places);
+        var projects = Projects.loadAll();
+        List<String> stages = new ArrayList<>();
         int total = 0;
         int located = 0;
         for (Region region : regions) {
@@ -47,6 +49,8 @@ public final class Main {
             List<Home> homes = Home.group(trades);
             if (homes.isEmpty()) System.out.println("거래 없음: " + region.name());
             total += homes.size();
+            List<String> rebuilding = projects.json(region, homes.stream().map(Home::latest).toList());
+            if (!rebuilding.isEmpty()) stages.add("\"" + region.code() + "\":[" + String.join(",", rebuilding) + "]");
             List<String> rows = new ArrayList<>();
             List<Place> spots = new ArrayList<>();
             Map<String, Long> names = homes.stream().map(Home::latest)
@@ -68,6 +72,7 @@ public final class Main {
         }
         // 전부 0건이면 지역 코드나 API가 바뀐 것이다. 빈 자료로 덮어쓰지 않도록 색인을 남기지 않고 실패시킨다.
         if (total == 0) throw new IOException("모든 지역에서 거래를 찾지 못했습니다");
+        Files.writeString(out.resolve("projects.json"), "{\n" + String.join(",\n", stages) + "\n}\n");
         Files.writeString(out.resolve("index.json"), "{\"updated\":\"" + today + "\",\"months\":" + MONTHS
                 + ",\"regions\":[\n" + String.join(",\n", index) + "\n]}\n");
         System.out.println("저장 완료: 지역 " + regions.size() + "곳, 단지·면적 " + total + "개, 위치를 찾은 것 " + located + "개");

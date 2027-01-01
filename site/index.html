@@ -119,6 +119,8 @@
   <section id="view-advice" hidden>
     <h2 class="title">내 예산으로 어디가 나을까</h2>
     <p class="hint" id="advice-sample" hidden>지금은 예시 조건으로 골라요. <a href="#profile">내 조건</a>을 넣으면 내 예산으로 바뀝니다.</p>
+    <div class="areas" role="group" aria-label="찾는 방식" id="plans"><button type="button" data-plan="live">지금 살기 좋은 집</button><button type="button" data-plan="wait">몸테크</button></div>
+    <div id="plan-live">
     <form id="wish">
       <div class="field"><label for="wish-goal">중요하게 보는 것</label><select id="wish-goal"></select></div>
       <div class="field"><label for="wish-place">지역</label><select id="wish-place"></select></div>
@@ -128,6 +130,7 @@
       <button class="button" id="advice-go">후보 찾기</button>
     </form>
     <p class="why" id="advice-summary" aria-live="polite"></p>
+    <div id="advice-map" hidden></div>
     <ul class="homes" id="advice-list"></ul>
     <div id="advice-more" hidden>
       <h3>AI 분석</h3>
@@ -138,6 +141,36 @@
         <p>집값이 내 예산의 70~100%인 단지에서 생활시설 거리, 준공 연도, 최근 거래 수를 점수로 매겨요. 중요하게 보는 것을 바꾸면 비중이 바뀌고, 한 시군구에서는 2곳까지만 보여요.</p>
         <p>거래가 많으면 나중에 팔기 쉬운 편이라 점수를 더 줘요. 위치를 모르는 단지는 그 지역의 평균 점수로 계산합니다.</p>
         <p>집값이 오를 곳을 맞히는 점수가 아니에요. Claude의 답도 틀릴 수 있으니 출처를 열어 확인하고 계약 전에 직접 가 보세요.</p>
+      </details>
+    </div>
+    </div>
+    <div id="plan-wait" hidden>
+      <p class="why">몸테크는 낡은 아파트에 직접 살면서 재건축으로 새집이 되기를 기다리는 방법이에요. 싸게 들어가는 대신 오래 걸리고, 새집을 받을 때 돈을 더 내야 해요.</p>
+      <form id="wait">
+        <div class="field"><label for="wait-years">기다릴 수 있는 기간</label><select id="wait-years" aria-describedby="wait-years-hint"></select><p class="hint" id="wait-years-hint"></p></div>
+        <div class="field"><label for="wait-place">지역</label><select id="wait-place"></select></div>
+        <div class="field"><label for="wait-size">전용면적</label><select id="wait-size"></select></div>
+        <div class="field"><label for="wait-age">아파트 나이</label><select id="wait-age" aria-describedby="wait-age-hint"></select><p class="hint" id="wait-age-hint">보통 지은 지 30년이 지나야 재건축을 추진할 수 있어요.</p></div>
+        <button class="button" id="wait-go">몸테크 후보 찾기</button>
+      </form>
+      <p class="why" id="wait-summary" aria-live="polite"></p>
+      <div id="wait-map" hidden></div>
+      <ul class="homes" id="wait-list"></ul>
+      <h3>시작하기 전에 알아 둘 것</h3>
+      <ul class="tips">
+        <li><b>오래 걸려요.</b> 서울은 정비구역 지정부터 착공까지만 <a href="https://mediahub.seoul.go.kr/archives/2015170" target="_blank" rel="noopener">평균 14.5년</a>이었고, 그 뒤 공사에도 몇 년이 걸려요.</li>
+        <li><b>돈을 더 내야 해요.</b> 은마아파트 전용 84㎡는 같은 크기의 새집을 받는 데 약 4억 3,000만원을 더 낼 것으로 <a href="https://www.newsis.com/view/NISX20261224_0003923413" target="_blank" rel="noopener">추산돼요</a>. 이 돈이 분담금이고, 공사비가 오르면 늘어나요.</li>
+        <li><b>이익이 크면 부담금도 내요.</b> 조합원 한 명의 이익이 8,000만원을 넘으면 일부를 <a href="https://newsis.com/view/NISX20261120_0003876480" target="_blank" rel="noopener">재건축부담금</a>으로 내요.</li>
+        <li><b>새집을 못 받을 수도 있어요.</b> 서울 전역 같은 투기과열지구에서는 조합설립인가 뒤에 산 사람은 대개 조합원이 될 수 없고 <a href="https://www.mt.co.kr/industry/2026/06/12/2026061211404015741" target="_blank" rel="noopener">돈으로만 돌려받아요</a>.</li>
+        <li><b>무산될 수 있어요.</b> 주민 동의가 모자라거나 사업성이 낮으면 멈춰요. 재건축이 안 돼도 계속 살 만한 집인지 먼저 보세요.</li>
+        <li><b>한 번 나갔다 들어와요.</b> 공사하는 몇 년 동안 살 집과 이사비가 따로 필요해요.</li>
+      </ul>
+      <details class="rules"><summary>후보를 고르는 방법</summary>
+        <p>예산 안에서 최근 3건 이상 거래된 낡은 단지를 봐요. 재건축 단계, 근처 새 아파트와의 값 차이, 나이, 지하철역과 생활시설, 거래된 층, 거래 수를 점수로 매기고 한 시군구에서는 2곳까지만 보여요.</p>
+        <p>새 아파트는 지은 지 10년 이내이고 면적이 비슷한 곳이에요. 같은 동에 세 곳이 안 되면 시군구 전체와 비교하고, 그때는 동네 차이가 섞여 점수를 절반만 줘요.</p>
+        <p>재건축 단계는 <a href="https://www.data.go.kr/data/15160169/fileData.do" target="_blank" rel="noopener">국토교통부가 2026년 7월에 공개한 목록</a>을 단지 이름으로 맞췄어요. 이름이 흔하거나 겹쳐 확실하지 않으면 비워 뒀고, 재개발 구역은 넣지 않았어요.</p>
+        <p>투기과열지구에서 조합이 이미 세워진 단지와, 곧 헐릴 관리처분인가 뒤의 단지는 후보에서 뺐어요.</p>
+        <p>세대수, 용적률, 대지지분은 이 앱에 없어요. 단지를 누르면 확인할 곳과 Claude에게 조사를 맡기는 버튼이 나와요.</p>
       </details>
     </div>
   </section>
