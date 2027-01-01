@@ -47,7 +47,7 @@ export function pinMap(box, { onPick }) {
   function draw() {
     map?.draw(cluster(pins, map.zoom()).map(group => group.length === 1 ? { ...group[0], chosen: group[0].id === chosen } : {
       chosen: group.some(pin => pin.id === chosen),
-      id: group.map(pin => pin.id).join(), at: group[0].at, top: group.map(pin => pin.top).join('·'), bottom: `${group.length}곳`, on: true,
+      id: group.map(pin => pin.id).join(), at: group[0].at, top: group.slice(0, group.length > 3 ? 2 : 3).map(pin => pin.top).join('·') + (group.length > 3 ? '…' : ''), bottom: `${group.length}곳`, on: true,
       label: `${group.map(pin => pin.label).join(' / ')}. 누르면 확대해요`, pick: () => map.fit(group.map(pin => pin.at), 16),
     }));
   }

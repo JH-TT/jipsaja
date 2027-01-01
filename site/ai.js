@@ -4,8 +4,8 @@ import { pinMap } from './pins.js';
 
 const $ = id => document.getElementById(id);
 const MAN = 10000;
-const LINK_MAX = 12000; // 주소가 이보다 길면 잘릴 수 있어 붙여 넣게 한다
-const SHOWN = 10, PER_REGION = 2;
+const LINK_MAX = 15000; // 주소가 이보다 길면 잘릴 수 있어 붙여 넣게 한다
+const SHOWN = 20, PER_REGION = 2;
 /** 후보 점수의 비중. env 생활시설, rail 지하철역, fresh 준공 연도, deals 거래 수 */
 const GOALS = {
   balance: ['골고루', { env: .45, fresh: .25, deals: .3 }],
