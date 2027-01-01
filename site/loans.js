@@ -18,7 +18,7 @@ const PRODUCTS = {
 };
 
 /** app.js가 상태와 표시 함수를 넘겨 준다. 돌려준 함수를 부르면 화면을 다시 그린다. */
-export function setupLoans({ state, save, input, won, row, costs, comma, digits, formatMoney, AREAS, LIMITS, onArea }) {
+export function setupLoans({ state, save, input, won, row, costs, comma, digits, formatMoney, AREAS, LIMITS, jeonseNotes, onArea }) {
   state.home = { ...SAMPLE, ...state.home };
   let price = 0;
 
@@ -84,7 +84,7 @@ export function setupLoans({ state, save, input, won, row, costs, comma, digits,
       }
       $('loan-best').innerHTML = `<p class="lead">받을 수 있는 최대 대출</p><p class="big">${won(best.quote.loan)}</p>
         <p class="hint">${PRODUCTS[best.product].name}, ${price ? `${won(price * MAN)} 집을 살 때` : `${won(best.quote.price)} 집을 살 때`}</p>
-        ${notes.map(n => `<p class="why">${n}</p>`).join('')}`;
+        ${notes.map(n => `<p class="why">${n}</p>`).join('')}${jeonseNotes(best.quote.price)}`;
     }
     $('loan-list').innerHTML = list.map(o => offerHtml(o, o === best)).join('');
     $('loan-sample').hidden = !!state.homeOwn && state.own;
