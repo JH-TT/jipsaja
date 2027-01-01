@@ -192,6 +192,17 @@ class CollectorTest {
     }
 
     @Test
+    void 환승역은_한_점으로_합친다() {
+        var stations = Stations.merge(List.of(place(Place.Kind.SUBWAY, 37.39437, 127.11115, "판교(판교테크노밸리)"),
+                place(Place.Kind.SUBWAY, 37.39472, 127.11153, "판교"), place(Place.Kind.SUBWAY, 37.34904, 126.80887, "달미역"),
+                place(Place.Kind.SUBWAY, 37.555, 126.937, "신촌"), place(Place.Kind.SUBWAY, 37.560, 126.943, "신촌"),
+                place(Place.Kind.SCHOOL, 37.5, 127, "시험초등학교")));
+        assertEquals(List.of("판교역", "달미역", "신촌역", "신촌역"), stations.stream().map(Place::name).toList());
+        assertTrue(Stations.geoJson(List.of(place(Place.Kind.SUBWAY, 37.5, 127, "가")))
+                .contains("\"coordinates\":[127.00000,37.50000]},\"properties\":{\"name\":\"가역\"}"));
+    }
+
+    @Test
     void 여러_쪽을_모두_읽는다() throws Exception {
         body = response(1500, item("가", "1,000", 1, ""));
         assertEquals(2, api("k").trades("11680", java.time.YearMonth.of(2026, 12)).size());

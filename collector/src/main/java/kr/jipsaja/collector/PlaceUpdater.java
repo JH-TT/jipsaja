@@ -79,7 +79,7 @@ public final class PlaceUpdater {
             boolean boundary = c[3].equals("administrative");
             if (boundary && codes.containsKey(name)) {
                 region = codes.get(name);
-            } else if (wanted(kind, name) && !name.matches("[0-9A-Za-z-]{0,4}동?")) { // "101동" 같은 건물 번호는 뺀다
+            } else if (wanted(kind, name) && !name.matches("[0-9A-Za-z-]{0,4}동?|.*레일바이크.*")) { // "101동" 같은 건물 번호는 뺀다
                 places.add(new Place(boundary || kind == Kind.APT && !c[2].isBlank() ? Kind.DONG : kind, region,
                         Double.parseDouble(c[0]), Double.parseDouble(c[1]), name));
             }

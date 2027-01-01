@@ -36,6 +36,7 @@ python3 -m http.server -d dist              # http://localhost:8000
 
 - 지도 그림은 [OpenFreeMap](https://openfreemap.org/)을 [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/)로 그립니다. 키가 필요 없습니다.
 - 단지, 역, 학교, 마트, 공원, 병원 위치는 `collector/src/main/resources/places.tsv`에 있습니다. [OpenStreetMap](https://www.openstreetmap.org/copyright) 자료(ODbL)이고, Actions의 **위치 자료 갱신**을 실행하면 새로 받아 커밋합니다. 몇 달에 한 번이면 충분합니다.
+- 지하철역은 수집할 때 `data/stations.geojson`으로 내보내 모든 지도에 점과 이름으로 표시합니다.
 - 실거래 자료에는 좌표가 없어 지번으로 위치를 찾습니다. 지번별 위치는 `collector/src/main/resources/parcels.tsv.gz`에 있고, 국토교통부 [연속지적도형정보](https://www.data.go.kr/data/15045882/fileData.do)(CC BY)를 `ParcelUpdater`로 가공한 것입니다.
 - 다시 만들려면 Actions의 **거래 지번 모으기**를 실행하고, VWorld에서 시도별 `AL_D002_*.zip`을 받은 뒤 `java collector/src/main/java/kr/jipsaja/collector/ParcelUpdater.java collector/src/main/resources/parcels.tsv.gz collector/jibuns.tsv AL_D002_11_*.zip AL_D002_28_*.zip AL_D002_41_*.zip`을 실행합니다.
 - 지번으로 못 찾으면 `Locator`가 단지 이름과 동으로 맞춥니다. 확실하지 않으면 비워 두고, 그런 단지는 목록에만 나옵니다.
