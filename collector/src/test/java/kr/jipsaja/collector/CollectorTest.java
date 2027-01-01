@@ -157,7 +157,7 @@ class CollectorTest {
         failures = 1; // 첫 요청은 500이지만 다시 시도해 성공한다
         Main.collect(api("a+b/c=="), List.of(new Region("11680", "서울", "강남구", "REGULATED")),
                 List.of(place(Place.Kind.APT, 37.5, 127, "시험 아파트"), place(Place.Kind.SCHOOL, 37.501, 127, "시험초등학교")),
-                LocalDate.of(2027, 1, 5), out);
+                new Parcels(List.of()), LocalDate.of(2027, 1, 5), out);
 
         String homes = Files.readString(out.resolve("11680.json"));
         assertTrue(homes.contains("{\"n\":\"시험\\\"아파트\",\"d\":\"시험동\",\"m\":84.97,\"y\":2010,"
@@ -171,6 +171,27 @@ class CollectorTest {
     }
 
     @Test
+    void 지번으로_찾은_위치가_이름보다_먼저다(@TempDir Path out) throws Exception {
+        body = response(1, item("시험아파트", "80,000", 1, ""));
+        String jibun = api("k").trades("11680", java.time.YearMonth.of(2026, 12)).getFirst().jibun();
+        Main.collect(api("k"), List.of(new Region("11680", "서울", "강남구", "REGULATED")),
+                List.of(place(Place.Kind.APT, 37.5, 127, "시험아파트")),
+                new Parcels(List.of("# 설명", "11680\t시험동\t" + jibun + "\t37.51000\t127.01000")),
+                LocalDate.of(2027, 1, 5), out);
+        assertTrue(Files.readString(out.resolve("11680.json")).contains("\"a\":[37.51000,127.01000]"));
+    }
+
+    @Test
+    void 지적도의_동_이름과_좌표를_바꾼다() {
+        assertEquals("청운동", ParcelUpdater.dong("서울특별시 종로구 청운동"));
+        assertEquals("구미동", ParcelUpdater.dong("경기도 성남시 분당구 구미동"));
+        assertEquals("조리읍 봉일천리", ParcelUpdater.dong("경기도 파주시 조리읍 봉일천리"));
+        double[] origin = ParcelUpdater.toDegrees(200_000, 600_000);
+        assertEquals(38, origin[0], 1e-7);
+        assertEquals(127, origin[1], 1e-7);
+    }
+
+    @Test
     void 여러_쪽을_모두_읽는다() throws Exception {
         body = response(1500, item("가", "1,000", 1, ""));
         assertEquals(2, api("k").trades("11680", java.time.YearMonth.of(2026, 12)).size());
@@ -180,7 +201,8 @@ class CollectorTest {
     void 거래가_하나도_없으면_실패한다(@TempDir Path out) {
         body = response(0);
         assertThrows(IOException.class, () -> Main.collect(api("k"),
-                List.of(new Region("1", "가", "나", "LOCAL")), List.of(), LocalDate.of(2027, 1, 5), out));
+                List.of(new Region("1", "가", "나", "LOCAL")), List.of(), new Parcels(List.of()),
+                LocalDate.of(2027, 1, 5), out));
         assertFalse(Files.exists(out.resolve("index.json")));
     }
 
