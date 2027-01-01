@@ -17,9 +17,9 @@ const SIZES = { '40-999': '40㎡ 이상 모두', '40-60': '40~60㎡', '60-85': '
 const PLACES = ['전체', '서울', '경기', '인천'];
 const YEARS = ['3', '5', '10'];
 
-const RULES = `웹을 검색해서 답하고, 사실마다 출처 링크와 날짜를 붙여 줘. 찾지 못한 것은 추측하지 말고 "못 찾음"이라고 써 줘. 확인된 사실, 사람들의 의견, 네 판단을 구분해 줘. 나는 부동산을 거의 모르니 쉬운 말로 쓰고, 어려운 말은 바로 풀어 줘.`;
+export const RULES = `웹을 검색해서 답하고, 사실마다 출처 링크와 날짜를 붙여 줘. 찾지 못한 것은 추측하지 말고 "못 찾음"이라고 써 줘. 확인된 사실, 사람들의 의견, 네 판단을 구분해 줘. 나는 부동산을 거의 모르니 쉬운 말로 쓰고, 어려운 말은 바로 풀어 줘.`;
 
-const walk = (env, i) => env[i] ? `${ENV[i].name} ${env[i][1]} 걸어서 약 ${minutes(env[i][0])}분` : `${ENV[i].name} 3km 안에 없음`;
+export const walk = (env, i) => env[i] ? `${ENV[i].name} ${env[i][1]} 걸어서 약 ${minutes(env[i][0])}분` : `${ENV[i].name} 3km 안에 없음`;
 
 function reviewPrompt(apt, home) {
   return `${apt.region.province} ${apt.region.name} ${apt.dong} "${apt.name}" 아파트를 실제로 사는 사람들이 어떻게 평가하는지 찾아 줘.
@@ -40,7 +40,7 @@ ${RULES} 이름이 비슷한 다른 단지와 헷갈리지 않았는지 주소�
 }
 
 /** 보낼 내용을 먼저 보여 주고, 누르면 복사한 뒤 Claude를 연다. */
-function ask(box, prompt, label) {
+export function ask(box, prompt, label) {
   const query = encodeURIComponent(prompt), fits = query.length <= LINK_MAX;
   box.innerHTML = `<details class="help"><summary>보내는 내용 보기</summary><p class="prompt">${esc(prompt)}</p></details>
     <a class="button" href="https://claude.ai/new${fits ? `?q=${query}` : ''}" target="_blank" rel="noopener">${label}</a>
@@ -159,7 +159,7 @@ ${RULES} 집값은 아무도 확실히 맞힐 수 없으니 전망마다 근거�
     $('advice-summary').textContent = (best.length
       ? `예산에 맞는 단지 ${found.length.toLocaleString('ko-KR')}곳 가운데 조건에 가까운 ${best.length}곳이에요. 지도나 목록에서 누르면 자세히 볼 수 있어요.`
       : '조건에 맞는 단지가 없어요. 집 크기나 지역을 넓혀 보세요.') + (lost ? ` 지역 ${lost}곳은 자료를 불러오지 못해 빠졌어요.` : '');
-    pins.show(best);
+    if (state.plan === 'live') pins.show(best); // 몸테크를 보는 동안에는 지도 자리가 숨어 있다
     $('advice-more').hidden = !best.length;
     if (best.length) ask($('advice-ask'), advicePrompt(budgets, result), 'Claude에게 분석 받기');
   }
