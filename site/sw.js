@@ -1,6 +1,6 @@
 // 온라인이면 새 파일을 받고, 오프라인이면 마지막으로 받은 파일을 보여 준다.
 const CACHE = 'jipsaja-v1';
-const SHELL = ['./', 'style.css', 'app.js', 'engine.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
+const SHELL = ['./', 'style.css', 'app.js', 'loans.js', 'engine.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
