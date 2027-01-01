@@ -1,5 +1,6 @@
 // '추천' 화면과 단지 평가: 후보는 기기 안에서 고르고, 질문은 사용자가 누를 때만 Claude로 연다
 import { ENV, eok, esc, minutes, points } from './homes.js';
+import { pinMap } from './pins.js';
 
 const $ = id => document.getElementById(id);
 const MAN = 10000;
@@ -68,6 +69,7 @@ export function setupAdvice({ state, save, input, maxAffordable, won, homes, ARE
   if (!SIZES[wish.size]) wish.size = '40-999';
   if (!PLACES.includes(wish.place)) wish.place = '전체';
   if (!YEARS.includes(wish.years)) wish.years = '5';
+  const pins = pinMap($('advice-map'), { onPick: ({ apt, home }) => homes.open(apt, home) });
   let apts = null, lost = 0, ticket = 0;
 
   const fill = (id, options) => $(id).replaceChildren(...options.map(([value, text]) => new Option(text, value)));
@@ -145,18 +147,19 @@ ${RULES} 집값은 아무도 확실히 맞힐 수 없으니 전망마다 근거�
       if (q) budgets[area] = JSON.parse(q);
     }
     const result = choose(budgets), { best, found } = result;
-    $('advice-list').replaceChildren(...best.map(({ apt, home, deals }) => {
+    $('advice-list').replaceChildren(...best.map(({ apt, home, deals }, i) => {
       const li = document.createElement('li'), button = document.createElement('button');
       button.type = 'button';
-      button.innerHTML = `<b>${esc(apt.name)}</b><b>${eok(home.p)}</b><span>${esc(apt.region.name)} ${esc(apt.dong)} · ${Math.floor(home.m)}㎡</span><span>${apt.year ? `${apt.year}년` : ''}</span>
+      button.innerHTML = `<b>${i + 1}. ${esc(apt.name)}</b><b>${eok(home.p)}</b><span>${esc(apt.region.name)} ${esc(apt.dong)} · ${Math.floor(home.m)}㎡</span><span>${apt.year ? `${apt.year}년` : ''}</span>
         <span class="wide">${apt.env ? `${apt.env[0] ? `지하철역 ${minutes(apt.env[0][0])}분` : '3km 안에 지하철역 없음'} · 환경 ${apt.score}점` : '위치 모름'} · 최근 거래 ${deals}건</span>`;
       button.addEventListener('click', () => homes.open(apt, home));
       li.append(button);
       return li;
     }));
     $('advice-summary').textContent = (best.length
-      ? `예산에 맞는 단지 ${found.length.toLocaleString('ko-KR')}곳 가운데 조건에 가까운 ${best.length}곳이에요. 누르면 자세히 볼 수 있어요.`
+      ? `예산에 맞는 단지 ${found.length.toLocaleString('ko-KR')}곳 가운데 조건에 가까운 ${best.length}곳이에요. 지도나 목록에서 누르면 자세히 볼 수 있어요.`
       : '조건에 맞는 단지가 없어요. 집 크기나 지역을 넓혀 보세요.') + (lost ? ` 지역 ${lost}곳은 자료를 불러오지 못해 빠졌어요.` : '');
+    pins.show(best);
     $('advice-more').hidden = !best.length;
     if (best.length) ask($('advice-ask'), advicePrompt(budgets, result), 'Claude에게 분석 받기');
   }
