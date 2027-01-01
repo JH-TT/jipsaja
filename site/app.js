@@ -1,4 +1,5 @@
 import { maxAffordable, quote, rulesAsOf } from './engine.js';
+import { setupLoans } from './loans.js';
 
 const $ = id => document.getElementById(id);
 const MAN = 10000;
@@ -67,6 +68,7 @@ function renderBudget() {
       <div class="bar" aria-hidden="true"><i style="flex:${own}"></i>${q.loan ? `<i style="flex:${q.loan}"></i>` : ''}</div>
       <dl>${row('<span class="key">내 돈</span>', won(own))}${row('<span class="key loan">대출</span>', won(q.loan))}${row(`매달 갚을 돈(${q.term}년)`, won(q.monthly))}</dl>${costs(q)}
       <p class="why">${LIMITS[q.limit](q)}</p>
+      <p class="why"><a href="#loans">정책대출까지 비교해 최대 대출 찾기</a></p>
       <details class="help"><summary>${AREAS[state.area][0]}에 해당하는 곳</summary><p>${AREAS[state.area][1]}</p></details>`;
   }
   renderCheck();
@@ -119,12 +121,15 @@ $('profile').addEventListener('input', ({ target: el }) => {
 });
 for (const id of ['profile', 'check']) $(id).addEventListener('submit', e => e.preventDefault());
 $('price').addEventListener('input', e => { formatMoney(e.target); renderCheck(); });
-$('areas').addEventListener('click', e => {
-  const area = e.target.dataset.area;
-  if (!area) return;
+function setArea(area) {
   state.area = area;
   save();
   renderBudget();
+}
+$('areas').addEventListener('click', e => {
+  const area = e.target.dataset.area;
+  if (!area) return;
+  setArea(area);
   document.querySelector(`[data-area=${area}]`).focus();
 });
 $('reset').addEventListener('click', () => {
@@ -206,8 +211,10 @@ $('more').addEventListener('click', showMore);
 $('region').addEventListener('change', e => { state.region = e.target.value; save(); loadHomes(); });
 $('size').addEventListener('change', e => { state.size = e.target.value; save(); renderHomes(); });
 
+const renderLoans = setupLoans({ state, save, input, won, row, costs, comma, digits, formatMoney, AREAS, LIMITS, onArea: setArea });
+
 /* 화면 전환 */
-const VIEWS = ['budget', 'homes', 'profile'];
+const VIEWS = ['budget', 'loans', 'homes', 'profile'];
 function show() {
   const view = VIEWS.find(v => `#${v}` === location.hash) ?? 'budget';
   for (const v of VIEWS) $(`view-${v}`).hidden = v !== view;
@@ -216,6 +223,7 @@ function show() {
     else a.removeAttribute('aria-current');
   }
   if (view === 'homes') renderHomes();
+  if (view === 'loans') renderLoans();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', show);
