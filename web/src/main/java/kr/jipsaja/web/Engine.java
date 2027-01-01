@@ -3,6 +3,7 @@ package kr.jipsaja.web;
 import kr.jipsaja.core.Area;
 import kr.jipsaja.core.Calculator;
 import kr.jipsaja.core.Household;
+import kr.jipsaja.core.Jeonse;
 import kr.jipsaja.core.Offer;
 import kr.jipsaja.core.PolicyLoans;
 import kr.jipsaja.core.Profile;
@@ -21,6 +22,10 @@ public final class Engine {
         @JSProperty double getIncome();
         @JSProperty double getCash();
         @JSProperty double getExistingPay();
+        @JSProperty double getDeposit();
+        @JSProperty double getJeonseLoan();
+        @JSProperty double getJeonsePay();
+        @JSProperty boolean isJeonseStay();
         @JSProperty double getMonthlyLimit();
         @JSProperty double getExtraCost();
         @JSProperty boolean isFirstTime();
@@ -89,7 +94,10 @@ public final class Engine {
     }
 
     private static Profile profile(Input in) {
-        return new Profile((long) in.getIncome(), (long) in.getCash(), (long) in.getExistingPay(),
+        Jeonse jeonse = new Jeonse((long) in.getDeposit(), (long) in.getJeonseLoan(), (long) in.getJeonsePay(),
+                in.isJeonseStay());
+        return new Profile((long) in.getIncome(), jeonse.cashWith((long) in.getCash()),
+                jeonse.monthlyPayWith((long) in.getExistingPay()),
                 (long) in.getMonthlyLimit(), (long) in.getExtraCost(), in.isFirstTime(),
                 RateType.valueOf(in.getRateType()), in.getRate(), in.getTerm());
     }
