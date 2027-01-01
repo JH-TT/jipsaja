@@ -13,7 +13,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="map.css">
 </head>
 <body>
 <header><h1>집사자</h1><p id="sample" hidden>예시 조건입니다. <a href="#profile">내 조건 넣기</a></p></header>
@@ -72,15 +74,35 @@
   <section id="view-homes" hidden>
     <h2 class="title">예산 안의 아파트</h2>
     <div id="homes-ready" hidden>
+      <div class="areas" role="group" aria-label="보기 방식" id="modes"><button type="button" data-mode="map">지도</button><button type="button" data-mode="list">목록</button></div>
       <div class="filters">
         <div><label for="region">시군구</label><select id="region"></select></div>
         <div><label for="size">전용면적</label><select id="size">
           <option value="0-999">전체</option><option value="0-60">60㎡ 이하</option>
           <option value="60-85">60~85㎡</option><option value="85-999">85㎡ 초과</option></select></div>
       </div>
-      <p class="hint" id="homes-summary" aria-live="polite"></p>
-      <ul id="homes"></ul>
-      <button type="button" id="more" hidden>더 보기</button>
+      <div class="switch"><label for="over">예산 넘는 집도 보기</label><input id="over" type="checkbox"></div>
+      <div id="home-map">
+        <p class="hint" id="map-note" aria-live="polite">불러오는 중이에요.</p>
+        <div id="map"></div>
+      </div>
+      <div id="home-list" hidden>
+        <div class="switch"><p class="hint" id="homes-summary" aria-live="polite"></p>
+          <select id="sort" aria-label="정렬"><option value="price">비싼 순</option><option value="score">환경 점수 순</option></select></div>
+        <ul id="homes"></ul>
+        <button type="button" id="more" hidden>더 보기</button>
+      </div>
+      <details class="rules"><summary>처음 보는 말 풀이</summary>
+        <ul>
+          <li><b>실거래가</b>: 실제로 계약하고 신고한 값이에요. 지도와 목록의 값은 모두 실거래가입니다.</li>
+          <li><b>호가</b>: 집주인이 팔고 싶다고 내놓은 값이에요. 실거래가보다 높은 경우가 많아요.</li>
+          <li><b>전용면적</b>: 현관문 안쪽 넓이예요. 전용 59㎡는 방 3개 소형, 84㎡는 가장 흔한 가족용 크기입니다.</li>
+          <li><b>평형</b>: 계단 같은 공용 공간까지 더한 넓이를 평으로 부르는 말이에요. 전용 84㎡는 보통 33~34평형이에요.</li>
+          <li><b>재건축</b>: 낡은 단지를 헐고 새로 짓는 일이에요. 보통 지은 지 30년이 지나야 추진할 수 있어요.</li>
+          <li><b>근저당</b>: 집을 담보로 빌린 돈이 있다는 표시예요. 등기부등본에서 볼 수 있어요.</li>
+        </ul>
+        <p>취소된 거래와 직거래는 뺐습니다. 단지와 시설 위치는 <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 자료예요. <span id="updated"></span></p>
+      </details>
     </div>
     <div id="homes-empty" hidden>
       <p>아직 실거래가 자료가 연결되지 않았어요. 연결되면 예산 안에서 최근 거래된 아파트가 여기에 나옵니다.</p>
@@ -122,6 +144,7 @@
     </details>
   </section>
 </main>
+<dialog id="detail" aria-label="단지 정보"><button type="button" class="quiet" id="detail-close">닫기</button><div id="detail-body"></div></dialog>
 <nav aria-label="화면">
   <a href="#budget"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>예산</a>
   <a href="#loans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5M5 20h14M6.5 10v7M12 10v7M17.5 10v7"/></svg>대출</a>

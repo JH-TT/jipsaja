@@ -32,6 +32,13 @@ python3 -m http.server -d dist              # http://localhost:8000
 - 입력은 `.field` 안에 `label`, `.money`(또는 `select`, 체크박스), `.hint`, `details.help` 순서로 넣습니다.
 - 버튼은 기본이 강조색이고, 덜 중요한 버튼은 `.quiet`입니다.
 
+## 지도와 환경 점수
+
+- 지도 그림은 [OpenFreeMap](https://openfreemap.org/)을 [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/)로 그립니다. 키가 필요 없습니다.
+- 단지, 역, 학교, 마트, 공원, 병원 위치는 `collector/src/main/resources/places.tsv`에 있습니다. [OpenStreetMap](https://www.openstreetmap.org/copyright) 자료(ODbL)이고, Actions의 **위치 자료 갱신**을 실행하면 새로 받아 커밋합니다. 몇 달에 한 번이면 충분합니다.
+- 실거래 자료에는 좌표가 없어 `Locator`가 단지 이름과 동으로 위치를 맞춥니다. 확실하지 않으면 비워 두고, 그런 단지는 목록에만 나옵니다.
+- 배점은 `site/homes.js`의 `ENV`에서 바꿉니다.
+
 ## 배포
 
 `main`에 올리거나 매일 오전 6시(한국 시간)가 되면 GitHub Actions가 자료를 모아 GitHub Pages에 배포합니다.

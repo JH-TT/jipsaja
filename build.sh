@@ -5,5 +5,5 @@ cd "$(dirname "$0")"
 mvn -q -B install
 rm -rf dist
 mkdir dist
-cp site/* dist/
+cp -r site/* dist/
 cp web/target/js/engine.js dist/
