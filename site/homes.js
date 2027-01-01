@@ -1,5 +1,6 @@
 // '아파트' 화면: 자료 불러오기, 지도와 목록, 단지 상세, 환경 점수
 import { reviewBox } from './ai.js';
+import { rebuildBox } from './rebuild.js';
 
 const $ = id => document.getElementById(id);
 const MAN = 10000;
@@ -22,7 +23,7 @@ export const points = (e, i) => {
   return e ? weight * Math.min(1, Math.max(0, (far - minutes(e[0])) / (far - near))) : 0;
 };
 const scoreOf = env => env && Math.round(env.reduce((sum, e, i) => sum + points(e, i), 0));
-const median = list => list.length ? [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] : 0;
+export const median = list => list.length ? [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] : 0;
 export const eok = man => man >= 9950 ? `${(man / MAN).toFixed(1).replace(/\.0$/, '')}억` : `${(Math.round(man / 100) * 100).toLocaleString('ko-KR')}만`;
 const day = iso => `${iso.slice(2, 4)}.${iso.slice(5, 7)}.${iso.slice(8)}`;
 
@@ -261,6 +262,7 @@ export function initHomes({ state, save, input, quote, maxAffordable, won, comma
       <h3>환경 점수</h3>${env}
       <h3>최근 ${index.months}개월 거래</h3><dl>${home.h.map(([date, price, floor]) => row(`${day(date)} · ${floor}층`, won(price * MAN))).join('')}</dl>
       ${home.c > home.h.length ? `<p class="hint">최근 ${home.h.length}건만 보여요. 모두 ${home.c}건입니다.</p>` : ''}
+      <div id="rebuild"></div>
       <div id="review"></div>
       <h3>이 집을 볼 때</h3><ul class="tips">${tips(apt, home).map(t => `<li>${t}</li>`).join('')}</ul>
       <h3>계약 전에 직접 확인하기</h3>
@@ -268,6 +270,7 @@ export function initHomes({ state, save, input, quote, maxAffordable, won, comma
       <li><a href="https://www.k-apt.go.kr" target="_blank" rel="noopener">K-apt</a>에서 관리비와 세대수</li>
       <li><a href="https://schoolzone.emac.kr" target="_blank" rel="noopener">학구도안내서비스</a>에서 배정되는 초등학교. 가장 가까운 학교가 아닐 수 있어요.</li>
       <li><a href="https://www.iros.go.kr" target="_blank" rel="noopener">인터넷등기소</a>에서 집주인과 빚(근저당). 계약하는 날과 잔금 치르는 날 다시 떼어 보세요.</li></ul>`;
+    rebuildBox($('rebuild'), apt, home, regions.get(apt.region.code));
     reviewBox($('review'), apt, home);
     for (const b of $('detail-body').querySelectorAll('[data-size]')) {
       b.addEventListener('click', () => {
