@@ -1,5 +1,6 @@
 // '아파트' 화면: 자료 불러오기, 지도와 목록, 단지 상세, 환경 점수
 import { reviewBox } from './ai.js';
+import { spotCard } from './pins.js';
 import { rebuildBox } from './rebuild.js';
 
 const $ = id => document.getElementById(id);
@@ -38,6 +39,8 @@ export function initHomes({ state, save, input, quote, maxAffordable, won, comma
 
   let projects = {}; // 시군구코드 → [동, 단지, 재건축 단계, 구역 이름] 목록
   let index = null, map = null, opening = false, shown = 0, listed = [], me = null, turn = 0;
+  let chosen = null; // 목록에서 골라 지도로 옮겨 간 { apt, home }
+  let place = null; // 그때 목록을 보던 자리
   const budgets = new Map(); // 지역 구분 → 지금 조건의 예산(만원)
   const regions = new Map(); // 시군구코드 → 단지 목록(불러오는 중이면 Promise)
 
@@ -122,6 +125,7 @@ export function initHomes({ state, save, input, quote, maxAffordable, won, comma
     try {
       const { createMap } = await import('./map.js');
       map = await createMap($('map'), { center: [at[1], at[0]], zoom: 12.5, onMove: renderMap });
+      if (chosen) map.fly(chosen.apt.at, 16); // 지도를 여는 사이에 목록에서 골랐을 수 있다
       renderMap();
     } catch {
       $('map-note').textContent = '지도를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요. 목록은 그대로 볼 수 있어요.';
@@ -171,8 +175,9 @@ export function initHomes({ state, save, input, quote, maxAffordable, won, comma
           label: `${dong}, 단지 ${list.length}곳, 그중 예산 안 ${ok.length}곳, 중간값 ${price}`, pick: () => map.fly(at, 14.5) };
       }).sort((a, b) => b.on - a.on));
     } else {
-      map.draw(apts.sort((a, b) => fits(b.home) - fits(a.home) || b.apt.score - a.apt.score).slice(0, 150).map(({ apt, home }) => ({
-        id: apt.id, at: apt.at, top: eok(home.p), bottom: `${Math.floor(home.m)}㎡ · ${apt.score}점`, on: fits(home),
+      const isChosen = x => x.apt === chosen?.apt;
+      map.draw(apts.sort((a, b) => isChosen(b) - isChosen(a) || fits(b.home) - fits(a.home) || b.apt.score - a.apt.score).slice(0, 150).map(({ apt, home }) => ({
+        chosen: apt === chosen?.apt, id: apt.id, at: apt.at, top: eok(home.p), bottom: `${Math.floor(home.m)}㎡ · ${apt.score}점`, on: fits(home),
         label: `${apt.name}, ${won(home.p * MAN)}, 환경 점수 ${apt.score}점`, pick: () => open(apt, home),
       })));
     }
@@ -201,6 +206,33 @@ export function initHomes({ state, save, input, quote, maxAffordable, won, comma
     $('homes').replaceChildren();
     shown = 0;
     showMore();
+    if (place) {
+      while (shown < place.shown && shown < listed.length) showMore();
+      scrollTo(0, place.y);
+      place = null;
+    }
+  }
+
+  /** 목록에서 고른 단지를 지도에서 보여 준다. 위치를 모르면 바로 단지 화면을 연다. */
+  function toMap(apt, home) {
+    if (!apt.at) return open(apt, home);
+    place = { shown, y: scrollY };
+    chosen = { apt, home };
+    const made = map;
+    setMode('map');
+    made?.fly(apt.at, 16);
+    spotCard($('spot'), chosen, { back: '목록으로', onBack: () => setMode('list'), onOpen: () => open(apt, home) });
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    if (mode === 'list') leave();
+    save();
+    render();
+  }
+  function leave() {
+    chosen = null;
+    $('spot').hidden = true;
   }
 
   function showMore() {
@@ -209,7 +241,7 @@ export function initHomes({ state, save, input, quote, maxAffordable, won, comma
       button.type = 'button';
       button.innerHTML = `<b>${esc(apt.name)}</b><b>${eok(home.p)}</b><span>${esc(apt.dong)} · ${Math.floor(home.m)}㎡ · ${apt.year}년</span>
         <span${fits(home) ? '' : ' class="bad"'}>${fits(home) ? (apt.env ? `환경 ${apt.score}점` : '위치 모름') : '예산 초과'}</span>`;
-      button.addEventListener('click', () => open(apt, home));
+      button.addEventListener('click', () => toMap(apt, home));
       li.append(button);
       $('homes').append(li);
     }
@@ -303,18 +335,18 @@ export function initHomes({ state, save, input, quote, maxAffordable, won, comma
   }
   $('modes').addEventListener('click', e => {
     if (!e.target.dataset.mode) return;
-    state.mode = e.target.dataset.mode;
-    save();
-    render();
+    if (e.target.dataset.mode !== state.mode) setMode(e.target.dataset.mode);
   });
   $('region').addEventListener('change', e => {
     state.region = e.target.value;
+    leave();
+    place = null;
     save();
     const at = regionOf(state.region).at;
     if (state.mode === 'map' && map && at) map.fly(at, 12.5);
     else render();
   });
-  for (const key of ['size', 'sort', 'below', 'above']) $(key).addEventListener('change', e => { state[key] = e.target.value; save(); render(); });
+  for (const key of ['size', 'sort', 'below', 'above']) $(key).addEventListener('change', e => { state[key] = e.target.value; leave(); place = null; save(); render(); });
   $('more').addEventListener('click', showMore);
 
   async function start() {

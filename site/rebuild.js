@@ -173,7 +173,7 @@ export function setupRebuild({ state, save, input, maxAffordable, homes, AREAS, 
       button.type = 'button';
       button.innerHTML = `<b>${i + 1}. ${esc(apt.name)}</b><b>${eok(home.p)}</b><span>${esc(apt.region.name)} ${esc(apt.dong)} · ${Math.floor(home.m)}㎡</span><span>${ageOf(apt)}년 됨</span>
         <span class="wide">${stageOf(apt) ? `재건축 ${stageOf(apt)[0]} · ` : ''}${fresh ? `${fresh.near ? '같은 동' : '같은 시군구'} 새 아파트보다 ${eok(fresh.gap)} 쌈` : '비교할 새 아파트 적음'}${apt.env?.[0] ? ` · 지하철역 ${minutes(apt.env[0][0])}분` : ''} · 최근 거래 ${dealsOf(apt)}건</span>`;
-      button.addEventListener('click', () => homes.open(apt, home));
+      button.addEventListener('click', () => pins.focus({ apt, home }));
       li.append(button);
       return li;
     }));

@@ -48,7 +48,7 @@ export async function createMap(container, { center, zoom, onMove, inPage = fals
       for (const [lat, lng] of places) bounds.extend([lng, lat]);
       map.fitBounds(bounds, { padding: { top: 56, bottom: 28, left: 36, right: 52 }, maxZoom, duration: 0 });
     },
-    /** pins: {id, at: [위도, 경도], top, bottom, on, label, pick}. 앞에 있는 것일수록 위에 그린다. */
+    /** pins: {id, at: [위도, 경도], top, bottom, on, chosen, label, pick}. 앞에 있는 것일수록 위에 그린다. */
     draw(pins) {
       const next = new Map();
       pins.forEach((pin, i) => {
@@ -64,10 +64,11 @@ export async function createMap(container, { center, zoom, onMove, inPage = fals
         const el = marker.getElement();
         el.classList.add('pin');
         el.classList.toggle('on', pin.on);
+        el.classList.toggle('chosen', !!pin.chosen);
         el.firstChild.textContent = pin.top;
         el.lastChild.textContent = pin.bottom;
         el.setAttribute('aria-label', pin.label);
-        el.style.zIndex = pins.length - i;
+        el.style.zIndex = pin.chosen ? pins.length + 1 : pins.length - i;
         el.onclick = pin.pick;
       });
       for (const old of markers.values()) old.remove();
