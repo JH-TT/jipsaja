@@ -24,13 +24,17 @@ const median = list => list.length ? [...list].sort((a, b) => a - b)[Math.floor(
 const eok = man => man >= 9950 ? `${(man / MAN).toFixed(1).replace(/\.0$/, '')}억` : `${(Math.round(man / 100) * 100).toLocaleString('ko-KR')}만`;
 const day = iso => `${iso.slice(2, 4)}.${iso.slice(5, 7)}.${iso.slice(8)}`;
 
-export function initHomes({ state, save, input, quote, won, comma }) {
+export function initHomes({ state, save, input, quote, maxAffordable, won, comma }) {
   state.mode ??= 'map';
   state.sort ??= 'price';
-  state.over ??= false;
+  // 예산에서 아래위로 얼마까지 볼지(만원). 'all'은 제한 없음. 예전의 '예산 넘는 집도 보기'는 위쪽 제한 없음으로 잇는다
+  state.below ??= 'all';
+  state.above ??= state.over ? 'all' : '0';
+  delete state.over;
   if (!SIZES.includes(state.size)) state.size = SIZES[0];
 
   let index = null, map = null, opening = false, shown = 0, listed = [], me = null, turn = 0;
+  const budgets = new Map(); // 지역 구분 → 지금 조건의 예산(만원)
   const regions = new Map(); // 시군구코드 → 단지 목록(불러오는 중이면 Promise)
 
   const regionOf = code => index.regions.find(r => r.code === code);
@@ -45,6 +49,32 @@ export function initHomes({ state, save, input, quote, won, comma }) {
     return home.q;
   }
   const fits = home => !money(home).shortfall;
+
+  /** 그 지역에서 살 수 있는 가장 비싼 집값(만원). 없으면 0. */
+  function budget(area) {
+    if (!budgets.has(area)) {
+      const best = maxAffordable(me, area);
+      budgets.set(area, best ? JSON.parse(best).price / MAN : 0);
+    }
+    return budgets.get(area);
+  }
+  /** 고른 폭으로 정해지는 집값의 [아래, 위]. */
+  function range(area) {
+    const base = budget(area);
+    return [state.below === 'all' ? 0 : Math.max(0, base - state.below), state.above === 'all' ? Infinity : base + Number(state.above)];
+  }
+  /** 세금이 면적마다 달라 예산을 조금 넘어도 살 수 있는 집이 있다. 그런 집은 예산 안으로 본다. */
+  function inRange(home) {
+    const [min, max] = range(home.area);
+    return home.p >= min && (fits(home) || state.above !== '0' && home.p <= max);
+  }
+  function showRange(region) {
+    const base = budget(region.area), [min, max] = range(region.area);
+    const sum = value => won(value).replaceAll(' ', '\u00a0'); // 금액 중간에서 줄이 바뀌지 않게 한다
+    const from = min ? `${sum(min * MAN)}부터` : '', to = max === Infinity ? '' : `${sum(max * MAN)}까지`;
+    $('range').textContent = (base ? `${region.name} 예산은 ${sum(base * MAN)}이에요. ` : `${region.name}에는 지금 조건으로 살 수 있는 집이 없어요. `)
+      + (!from && state.above === '0' ? '' : from || to ? `${[from, to].filter(Boolean).join(' ')} 보여요.` : '값에 상관없이 모두 보여요.');
+  }
 
   /** 같은 단지의 여러 면적을 하나로 묶는다. */
   function group(rows, region) {
@@ -72,11 +102,11 @@ export function initHomes({ state, save, input, quote, won, comma }) {
     return regions.get(code);
   }
 
-  /** 단지를 대표하는 집: 예산 안에서 가장 비싼 것, 없으면 가장 싼 것. 조건에 맞는 집이 없으면 undefined. */
+  /** 단지를 대표하는 집: 예산 안에서 가장 비싼 것, 없으면 가장 싼 것. 고른 범위에 집이 없으면 undefined. */
   function pick(apt) {
-    const homes = apt.homes.filter(inSize), ok = homes.filter(fits);
+    const homes = apt.homes.filter(h => inSize(h) && inRange(h)), ok = homes.filter(fits);
     if (ok.length) return ok.reduce((a, b) => b.p > a.p ? b : a);
-    return state.over && homes.length ? homes.reduce((a, b) => b.p < a.p ? b : a) : undefined;
+    return homes.length ? homes.reduce((a, b) => b.p < a.p ? b : a) : undefined;
   }
 
   /* 지도 */
@@ -100,6 +130,7 @@ export function initHomes({ state, save, input, quote, won, comma }) {
     const ticket = ++turn, zoom = map.zoom(), view = map.bounds();
     const visible = at => at && view.contains([at[1], at[0]]);
     if (zoom < ZOOM.dong) {
+      showRange(regionOf(state.region));
       const mid = SIZES.indexOf(state.size);
       map.draw(index.regions.filter(r => visible(r.at)).map(r => ({
         id: r.code, at: r.at, top: eok(r.mid[mid]), bottom: r.name, on: false,
@@ -113,6 +144,7 @@ export function initHomes({ state, save, input, quote, won, comma }) {
     const near = index.regions.filter(r => r.box && r.box[0] < view.getNorth() && r.box[2] > view.getSouth()
       && r.box[1] < view.getEast() && r.box[3] > view.getWest())
       .sort((a, b) => Math.hypot(a.at[0] - c.lat, a.at[1] - c.lng) - Math.hypot(b.at[0] - c.lat, b.at[1] - c.lng)).slice(0, 8);
+    showRange(near[0] ?? regionOf(state.region));
     if (near.some(r => !Array.isArray(regions.get(r.code)))) $('map-note').textContent = '불러오는 중이에요.';
     const loaded = await Promise.all(near.map(r => load(r.code)));
     if (ticket !== turn) return;
@@ -128,10 +160,10 @@ export function initHomes({ state, save, input, quote, won, comma }) {
       map.draw([...dongs].map(([id, list]) => {
         const placed = list.filter(x => x.apt.at);
         const at = [0, 1].map(k => placed.reduce((sum, x) => sum + x.apt.at[k], 0) / placed.length);
-        const ok = list.filter(x => fits(x.home)), price = eok(median((ok.length ? ok : list).map(x => x.home.p)));
+        const ok = list.filter(x => fits(x.home)), price = eok(median(list.map(x => x.home.p)));
         const dong = list[0].apt.dong.split(' ').at(-1);
-        return { id, at, top: dong, bottom: ok.length ? `${ok.length}곳 · ${price}` : price, on: ok.length > 0,
-          label: `${dong}, 예산 안 ${ok.length}곳, 중간값 ${price}`, pick: () => map.fly(at, 14.5) };
+        return { id, at, top: dong, bottom: `${list.length}곳 · ${price}`, on: ok.length > 0,
+          label: `${dong}, 단지 ${list.length}곳, 그중 예산 안 ${ok.length}곳, 중간값 ${price}`, pick: () => map.fly(at, 14.5) };
       }).sort((a, b) => b.on - a.on));
     } else {
       map.draw(apts.sort((a, b) => fits(b.home) - fits(a.home) || b.apt.score - a.apt.score).slice(0, 150).map(({ apt, home }) => ({
@@ -139,16 +171,17 @@ export function initHomes({ state, save, input, quote, won, comma }) {
         label: `${apt.name}, ${won(home.p * MAN)}, 환경 점수 ${apt.score}점`, pick: () => open(apt, home),
       })));
     }
-    const hidden = lost.filter(x => fits(x.home)).length, close = zoom >= ZOOM.home;
+    const hidden = lost.length, close = zoom >= ZOOM.home;
     $('map-note').textContent = loaded.includes(null) ? '일부 지역을 불러오지 못했어요. 지도를 움직이면 다시 불러와요.'
-      : !apts.length ? '이 화면에는 예산 안에서 거래된 집이 없어요. 지도를 옮기거나 예산 넘는 집도 켜 보세요.'
-      : close ? `예산 안의 단지 ${comma(affordable)}곳이 보여요.${hidden ? ` 위치를 못 찾은 ${comma(hidden)}곳은 목록에만 있어요.` : ''}`
-      : '숫자는 예산 안의 단지 수와 거래가 중간값이에요. 동네를 누르면 단지가 보여요.';
+      : !apts.length ? '이 화면에는 고른 범위에서 거래된 집이 없어요. 지도를 옮기거나 예산 폭을 넓혀 보세요.'
+      : close ? `단지 ${comma(apts.length)}곳 가운데 ${comma(affordable)}곳이 예산 안이에요.${hidden ? ` 위치를 못 찾은 ${comma(hidden)}곳은 목록에만 있어요.` : ''}`
+      : '숫자는 고른 범위의 단지 수와 거래가 중간값이에요. 동네를 누르면 단지가 보여요.';
   }
 
   /* 목록 */
   async function renderList() {
     const code = state.region;
+    showRange(regionOf(code));
     $('homes').replaceChildren();
     $('more').hidden = true;
     $('homes-summary').textContent = '불러오는 중이에요.';
@@ -159,7 +192,7 @@ export function initHomes({ state, save, input, quote, won, comma }) {
       .sort((a, b) => state.sort === 'score' && (b.apt.score ?? -1) - (a.apt.score ?? -1) || b.home.p - a.home.p);
     $('homes-summary').textContent = listed.length
       ? `최근 ${index.months}개월 안에 거래된 단지 ${comma(listed.length)}곳. 값은 가장 최근 거래가예요.`
-      : `최근 ${index.months}개월 동안 예산 안에서 거래된 집이 없어요. 다른 지역이나 면적을 골라 보세요.`;
+      : `최근 ${index.months}개월 동안 고른 범위에서 거래된 집이 없어요. 예산 폭을 넓히거나 다른 지역을 골라 보세요.`;
     $('homes').replaceChildren();
     shown = 0;
     showMore();
@@ -251,6 +284,7 @@ export function initHomes({ state, save, input, quote, won, comma }) {
   function render() {
     if (!index || $('view-homes').hidden) return;
     me = input();
+    budgets.clear();
     $('home-map').hidden = state.mode !== 'map';
     $('home-list').hidden = state.mode !== 'list';
     for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === state.mode);
@@ -271,8 +305,7 @@ export function initHomes({ state, save, input, quote, won, comma }) {
     if (state.mode === 'map' && map && at) map.fly(at, 12.5);
     else render();
   });
-  for (const key of ['size', 'sort']) $(key).addEventListener('change', e => { state[key] = e.target.value; save(); render(); });
-  $('over').addEventListener('change', e => { state.over = e.target.checked; save(); render(); });
+  for (const key of ['size', 'sort', 'below', 'above']) $(key).addEventListener('change', e => { state[key] = e.target.value; save(); render(); });
   $('more').addEventListener('click', showMore);
 
   async function start() {
@@ -291,8 +324,7 @@ export function initHomes({ state, save, input, quote, won, comma }) {
     }
     if (!regionOf(state.region)) state.region = index.regions[0].code;
     $('updated').textContent = `${index.updated} 갱신`;
-    for (const key of ['region', 'size', 'sort']) $(key).value = state[key];
-    $('over').checked = state.over;
+    for (const key of ['region', 'size', 'sort', 'below', 'above']) $(key).value = state[key];
     render();
   }
   start();
