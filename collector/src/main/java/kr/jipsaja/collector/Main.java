@@ -27,11 +27,12 @@ public final class Main {
             System.exit(2);
         }
         var api = new TradeApi(TradeApi.DEFAULT_URL, key.strip(), Duration.ofSeconds(2));
-        collect(api, Region.loadAll(), Place.loadAll(), LocalDate.now(ZoneId.of("Asia/Seoul")), Path.of(args.length > 0 ? args[0] : "data"));
+        collect(api, Region.loadAll(), Place.loadAll(), Parcels.load(),
+                LocalDate.now(ZoneId.of("Asia/Seoul")), Path.of(args.length > 0 ? args[0] : "data"));
     }
 
-    static void collect(TradeApi api, List<Region> regions, List<Place> places, LocalDate today, Path out)
-            throws IOException, InterruptedException {
+    static void collect(TradeApi api, List<Region> regions, List<Place> places, Parcels parcels,
+            LocalDate today, Path out) throws IOException, InterruptedException {
         Files.createDirectories(out);
         List<String> index = new ArrayList<>();
         var locator = new Locator(places);
@@ -53,7 +54,8 @@ public final class Main {
                             Collectors.collectingAndThen(Collectors.toSet(), set -> (long) set.size()))));
             for (Home home : homes) {
                 boolean twins = names.get(Locator.twinKey(home.latest())) > 1;
-                Place at = locator.find(region.code(), home.latest(), twins);
+                Place at = parcels.find(region.code(), home.latest());
+                if (at == null) at = locator.find(region.code(), home.latest(), twins);
                 if (at != null) spots.add(at);
                 rows.add(home.json(at, surroundings));
             }

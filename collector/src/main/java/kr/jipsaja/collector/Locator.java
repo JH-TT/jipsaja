@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 import kr.jipsaja.collector.Place.Kind;
 
 /**
- * 실거래 자료에는 좌표가 없어서, 지도에 적힌 단지 이름과 맞춰 위치를 찾는다.
+ * 지번으로 위치를 찾지 못한 단지(Parcels)를 지도에 적힌 단지 이름과 맞춰 찾는다.
  * 틀린 위치를 보여 주는 것보다 못 찾는 편이 낫다. 후보가 서로 멀리 떨어져 있으면 포기한다.
  */
 final class Locator {
