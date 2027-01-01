@@ -1,0 +1,37 @@
+/* '아파트' 화면: 지도, 목록, 단지 상세 */
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-top:8px}
+.switch label{flex:1;font-size:15px;font-weight:500}
+.switch .hint{margin:0}
+.switch select{width:auto;flex:none}
+
+#map{height:max(340px,calc(100dvh - 372px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:8px calc(-1*var(--gutter)) 0;background:var(--field);color:#16181c}
+#map-note{min-height:42px}
+.pin{width:auto;min-height:0;display:block;padding:3px 8px;border:1px solid var(--dim);border-radius:6px;background:var(--bg);color:var(--ink);text-align:center;line-height:1.25;white-space:nowrap}
+.pin b{display:block;font-size:14px;font-weight:700}
+.pin span{font-size:11px;font-weight:500}
+.pin.on{background:var(--roof);border-color:var(--roof);color:var(--on)}
+.pin::before{content:"";position:absolute;inset:-4px}
+#map .maplibregl-ctrl-group{box-shadow:none;border:1px solid #d5d8dd}
+#map .maplibregl-ctrl-group button{width:40px;min-height:40px;height:40px;border-radius:0}
+
+#homes{list-style:none;margin:12px 0 0;padding:0}
+#homes li{border-top:1px solid var(--line)}
+#homes button{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-items:start;gap:2px 16px;padding:12px 0;border-radius:0;background:none;color:var(--ink);font-weight:400;text-align:left}
+#homes b{font-weight:600}
+#homes span{color:var(--dim);font-size:14px}
+#homes :nth-child(even){justify-self:end}
+#homes .bad{color:var(--bad)}
+
+#detail{width:100%;max-width:600px;max-height:88dvh;margin:auto auto 0;padding:0 var(--gutter) calc(24px + env(safe-area-inset-bottom));border:0;border-radius:12px 12px 0 0;background:var(--bg);color:var(--ink);overscroll-behavior:contain}
+#detail::backdrop{background:#0006}
+#detail-close{position:sticky;top:0;z-index:1;width:calc(100% + 2*var(--gutter));margin-inline:calc(-1*var(--gutter));padding-right:var(--gutter);border-radius:0;justify-items:end;background:var(--bg)}
+#detail .title{margin-top:0;outline:0}
+.sizes{overflow-x:auto;scrollbar-width:none}
+.sizes button{flex:none;margin-bottom:0}
+.score{margin:0;font-weight:600}
+.score b{font-size:28px}
+.score span{margin-left:8px;color:var(--dim);font-size:14px;font-weight:400}
+#detail small{display:block;color:var(--dim);font-size:13px;font-weight:400}
+#detail dt{color:var(--ink)}
+.tips{margin:8px 0 0;padding-left:20px;font-size:15px}
+.tips li{margin-bottom:8px}

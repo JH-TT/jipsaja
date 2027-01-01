@@ -29,6 +29,10 @@ record Place(Kind kind, String region, double lat, double lon, String name) {
         return String.join("\t", kind.name(), region, "%.5f".formatted(lat), "%.5f".formatted(lon), name);
     }
 
+    String json() {
+        return "[%.5f,%.5f]".formatted(lat, lon);
+    }
+
     /** 직선거리(m). 수도권 안의 짧은 거리라 평면으로 계산해도 충분하다. */
     double metersTo(Place other) {
         double y = (lat - other.lat) * METERS_PER_DEGREE;

@@ -1,4 +1,5 @@
 import { maxAffordable, quote, rulesAsOf } from './engine.js';
+import { initHomes } from './homes.js';
 
 const $ = id => document.getElementById(id);
 const MAN = 10000;
@@ -136,75 +137,7 @@ $('reset').addEventListener('click', () => {
   renderBudget();
 });
 
-/* 아파트 목록 */
-let index = null, homes = [], shown = 0, loading = 0;
-
-async function loadIndex() {
-  try {
-    const res = await fetch('data/index.json');
-    if (res.ok) index = await res.json();
-  } catch { /* 자료가 아직 없거나 오프라인 */ }
-  $('homes-ready').hidden = !index;
-  $('homes-empty').hidden = !!index;
-  if (!index) return;
-  for (const province of new Set(index.regions.map(r => r.province))) {
-    const group = document.createElement('optgroup');
-    group.label = province;
-    for (const r of index.regions.filter(r => r.province === province)) group.append(new Option(r.name, r.code));
-    $('region').append(group);
-  }
-  if (!index.regions.some(r => r.code === state.region)) state.region = index.regions[0].code;
-  $('region').value = state.region;
-  $('size').value = state.size;
-  loadHomes();
-}
-
-async function loadHomes() {
-  const ticket = ++loading;
-  $('homes-summary').textContent = '불러오는 중이에요.';
-  $('homes').replaceChildren();
-  $('more').hidden = true;
-  let rows = null;
-  try {
-    const res = await fetch(`data/${state.region}.json`);
-    if (res.ok) rows = await res.json();
-  } catch { /* 아래에서 알린다 */ }
-  if (ticket !== loading) return;
-  if (!rows) return void ($('homes-summary').textContent = '자료를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 골라 주세요.');
-  homes = rows;
-  renderHomes();
-}
-
-let fitting = [];
-function renderHomes() {
-  if (!index || !homes) return;
-  const region = index.regions.find(r => r.code === state.region);
-  const [min, max] = state.size.split('-').map(Number), me = input();
-  fitting = homes.filter(h => h.m > min && h.m <= max)
-    .map(h => ({ ...h, q: JSON.parse(quote(me, region.area, h.p * MAN, h.m)) }))
-    .filter(h => !h.q.shortfall);
-  $('homes-summary').textContent = fitting.length
-    ? `최근 ${index.months}개월 거래 중 ${comma(fitting.length)}곳. 값은 가장 최근 거래가, 월 상환액은 최대로 빌렸을 때예요. ${index.updated} 갱신`
-    : `최근 ${index.months}개월 동안 예산 안에서 거래된 집이 없어요. 다른 지역이나 면적을 골라 보세요.`;
-  $('homes').replaceChildren();
-  shown = 0;
-  showMore();
-}
-
-function showMore() {
-  const cell = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
-  for (const h of fitting.slice(shown, shown + 30)) {
-    const li = document.createElement('li');
-    li.append(cell('b', h.n), cell('b', won(h.p * MAN)),
-      cell('span', `${h.d} · ${Math.round(h.m)}㎡ · ${h.f}층 · ${h.y}년 · ${h.t}`), cell('span', `월 ${won(h.q.monthly)}`));
-    $('homes').append(li);
-  }
-  shown += 30;
-  $('more').hidden = shown >= fitting.length;
-}
-$('more').addEventListener('click', showMore);
-$('region').addEventListener('change', e => { state.region = e.target.value; save(); loadHomes(); });
-$('size').addEventListener('change', e => { state.size = e.target.value; save(); renderHomes(); });
+const renderHomes = initHomes({ state, save, input, quote, won, comma });
 
 /* 화면 전환 */
 const VIEWS = ['budget', 'homes', 'profile'];
@@ -224,5 +157,4 @@ $('rules').textContent = rulesAsOf();
 fillProfile();
 renderBudget();
 show();
-loadIndex();
 navigator.serviceWorker?.register('sw.js').catch(() => { /* 오프라인 저장만 안 된다 */ });

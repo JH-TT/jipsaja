@@ -46,6 +46,42 @@ class CollectorTest {
         return new TradeApi("http://127.0.0.1:" + server.getAddress().getPort() + "/", key, Duration.ZERO);
     }
 
+    static Place place(Place.Kind kind, double lat, double lon, String name) {
+        return new Place(kind, "11680", lat, lon, name);
+    }
+
+    static Trade trade(String dong, String apt) {
+        return new Trade(dong, "1", apt, 84.9, 2010, 7, LocalDate.of(2026, 12, 1), 80_000);
+    }
+
+    @Test
+    void 이름으로_단지_위치를_찾는다() {
+        var locator = new Locator(List.of(
+                place(Place.Kind.DONG, 37.50, 127.05, "대치동"), place(Place.Kind.DONG, 37.52, 127.10, "먼동"),
+                place(Place.Kind.APT, 37.501, 127.051, "대치 시험마을 1단지"),
+                place(Place.Kind.APT, 37.503, 127.052, "대치 시험마을 2단지"),
+                place(Place.Kind.APT, 37.60, 127.05, "같은이름"),
+                place(Place.Kind.APT, 37.500, 127.05, "둘"), place(Place.Kind.APT, 37.515, 127.05, "둘"),
+                place(Place.Kind.APT, 37.500, 127.05, "101동")));
+        assertEquals(37.503, locator.find("11680", trade("대치동", "시험마을(2단지)2차")).lat(), 1e-9);
+        assertEquals(37.501, locator.find("11680", trade("대치동", "대치시험마을1")).lat(), 1e-9);
+        assertNull(locator.find("11680", trade("대치동", "시험마을3단지")), "단지 번호가 다르면 다른 곳이다");
+        assertNull(locator.find("11680", trade("먼동", "시험마을1단지")), "다른 동의 같은 이름은 쓰지 않는다");
+        assertNull(locator.find("11680", trade("대치동", "같은이름")), "동에서 너무 멀다");
+        assertNull(locator.find("11680", trade("대치동", "둘")), "후보가 서로 떨어져 있으면 포기한다");
+        assertNull(locator.find("11740", trade("대치동", "시험마을1단지")));
+    }
+
+    @Test
+    void 가장_가까운_시설을_찾는다() {
+        var home = place(Place.Kind.APT, 37.5, 127, "집");
+        var near = new Surroundings(List.of(place(Place.Kind.PARK, 37.51, 127, "먼 공원"),
+                place(Place.Kind.PARK, 37.5, 127.005, "가까운 공원"), place(Place.Kind.SUBWAY, 37.54, 127, "먼 역"))).nearest(home);
+        assertEquals("가까운 공원", near.get(Place.Kind.PARK).name());
+        assertFalse(near.containsKey(Place.Kind.SUBWAY), "3km보다 멀면 없는 것으로 본다");
+        assertEquals(441, home.metersTo(near.get(Place.Kind.PARK)), 2);
+    }
+
     static String item(String apt, String price, int day, String extra) {
         return "<item><aptNm>" + apt + "</aptNm><umdNm>시험동</umdNm><jibun>1</jibun><excluUseAr>84.97</excluUseAr>"
                 + "<buildYear>2010</buildYear><floor>7</floor><dealYear>2026</dealYear><dealMonth>12</dealMonth><dealDay>"
@@ -82,12 +118,15 @@ class CollectorTest {
         body = response(2, item("시험\"아파트", "80,000", 1, ""), item("시험\"아파트", "82,000", 9, ""));
         failures = 1; // 첫 요청은 500이지만 다시 시도해 성공한다
         Main.collect(api("a+b/c=="), List.of(new Region("11680", "서울", "강남구", "REGULATED")),
+                List.of(place(Place.Kind.APT, 37.5, 127, "시험 아파트"), place(Place.Kind.SCHOOL, 37.501, 127, "시험초등학교")),
                 LocalDate.of(2027, 1, 5), out);
 
         String homes = Files.readString(out.resolve("11680.json"));
-        assertTrue(homes.contains("{\"n\":\"시험\\\"아파트\",\"d\":\"시험동\",\"m\":84.97,\"y\":2010,\"f\":7,"
-                + "\"t\":\"2026-12-09\",\"p\":82000,\"c\":8}"), homes);
-        assertTrue(Files.readString(out.resolve("index.json")).contains("\"homes\":1"));
+        assertTrue(homes.contains("{\"n\":\"시험\\\"아파트\",\"d\":\"시험동\",\"m\":84.97,\"y\":2010,"
+                + "\"p\":82000,\"c\":8,\"h\":[[\"2026-12-09\",82000,7],"), homes);
+        assertTrue(homes.contains("\"a\":[37.50000,127.00000],\"e\":[0,[111,\"시험초등학교\"],0,0,0]}"), homes);
+        String index = Files.readString(out.resolve("index.json"));
+        assertTrue(index.contains("\"homes\":1,\"mid\":[82000,0,82000,0],\"at\":[37.50000,127.00000]"), index);
         assertEquals(5, queries.size());
         assertTrue(queries.peek().startsWith("serviceKey=a%2Bb%2Fc%3D%3D&LAWD_CD=11680&DEAL_YMD=202701"));
         assertTrue(queries.stream().anyMatch(q -> q.contains("DEAL_YMD=202610")));
@@ -103,7 +142,7 @@ class CollectorTest {
     void 거래가_하나도_없으면_실패한다(@TempDir Path out) {
         body = response(0);
         assertThrows(IOException.class, () -> Main.collect(api("k"),
-                List.of(new Region("1", "가", "나", "LOCAL")), LocalDate.of(2027, 1, 5), out));
+                List.of(new Region("1", "가", "나", "LOCAL")), List.of(), LocalDate.of(2027, 1, 5), out));
         assertFalse(Files.exists(out.resolve("index.json")));
     }
 

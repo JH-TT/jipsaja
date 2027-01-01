@@ -66,10 +66,19 @@ public final class PlaceUpdater {
                 .POST(HttpRequest.BodyPublishers.ofString("data=" + URLEncoder.encode(ql, StandardCharsets.UTF_8)))
                 .build();
         for (int attempt = 1; ; attempt++) {
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() == 200 && !response.body().contains("runtime error")) {
-                List<String> found = response.body().lines().map(line -> line.split("\t", 5))
+            String problem;
+            String csv = null;
+            try {
+                HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+                problem = "HTTP " + response.statusCode();
+                if (response.statusCode() == 200 && !response.body().contains("runtime error")) csv = response.body();
+            } catch (IOException e) {
+                problem = e.toString();
+            }
+            if (csv != null) {
+                List<String> found = csv.lines().map(line -> line.split("\t", 5))
                         .filter(c -> c.length == 5 && !c[0].isBlank() && !c[4].isBlank())
+                        .filter(c -> !c[4].strip().matches("[0-9A-Za-z-]{1,4}동?")) // "101동" 같은 건물 번호
                         .map(c -> new Place(kind == Kind.APT && !(c[2] + c[3]).isBlank() ? Kind.DONG : kind, region,
                                 Double.parseDouble(c[0]), Double.parseDouble(c[1]), c[4].strip()).tsv())
                         .toList();
@@ -77,7 +86,8 @@ public final class PlaceUpdater {
                 Thread.sleep(1_000); // 무료 공용 서버라 천천히 묻는다
                 return found;
             }
-            if (attempt == 6) throw new IOException("Overpass 응답 " + response.statusCode());
+            System.out.println(kind + " " + region + " 다시 시도: " + problem);
+            if (attempt == 6) throw new IOException("Overpass 요청 실패: " + problem);
             Thread.sleep(Duration.ofSeconds(20L * attempt));
         }
     }

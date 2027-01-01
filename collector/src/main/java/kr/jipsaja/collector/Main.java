@@ -8,7 +8,10 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.DoubleSummaryStatistics;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** 최근 실거래를 모아 앱이 읽는 JSON 파일로 저장한다. 사용법: Main [저장할 폴더] */
 public final class Main {
@@ -23,14 +26,17 @@ public final class Main {
             System.exit(2);
         }
         var api = new TradeApi(TradeApi.DEFAULT_URL, key.strip(), Duration.ofSeconds(2));
-        collect(api, Region.loadAll(), LocalDate.now(ZoneId.of("Asia/Seoul")), Path.of(args.length > 0 ? args[0] : "data"));
+        collect(api, Region.loadAll(), Place.loadAll(), LocalDate.now(ZoneId.of("Asia/Seoul")), Path.of(args.length > 0 ? args[0] : "data"));
     }
 
-    static void collect(TradeApi api, List<Region> regions, LocalDate today, Path out)
+    static void collect(TradeApi api, List<Region> regions, List<Place> places, LocalDate today, Path out)
             throws IOException, InterruptedException {
         Files.createDirectories(out);
         List<String> index = new ArrayList<>();
+        var locator = new Locator(places);
+        var surroundings = new Surroundings(places);
         int total = 0;
+        int located = 0;
         for (Region region : regions) {
             List<Trade> trades = new ArrayList<>();
             for (int back = 0; back < MONTHS; back++) {
@@ -39,16 +45,44 @@ public final class Main {
             List<Home> homes = Home.group(trades);
             if (homes.isEmpty()) System.out.println("거래 없음: " + region.name());
             total += homes.size();
-            Files.writeString(out.resolve(region.code() + ".json"),
-                    "[\n" + String.join(",\n", homes.stream().map(Home::json).toList()) + "\n]\n");
+            List<String> rows = new ArrayList<>();
+            List<Place> spots = new ArrayList<>();
+            for (Home home : homes) {
+                Place at = locator.find(region.code(), home.latest());
+                if (at != null) spots.add(at);
+                rows.add(home.json(at, surroundings));
+            }
+            located += spots.size();
+            Files.writeString(out.resolve(region.code() + ".json"), "[\n" + String.join(",\n", rows) + "\n]\n");
             index.add("{\"code\":\"" + region.code() + "\",\"province\":" + Json.string(region.province())
                     + ",\"name\":" + Json.string(region.name()) + ",\"area\":\"" + region.area()
-                    + "\",\"homes\":" + homes.size() + "}");
+                    + "\",\"homes\":" + homes.size()
+                    + ",\"mid\":" + medians(homes) + area(spots) + "}");
         }
         // 전부 0건이면 지역 코드나 API가 바뀐 것이다. 빈 자료로 덮어쓰지 않도록 색인을 남기지 않고 실패시킨다.
         if (total == 0) throw new IOException("모든 지역에서 거래를 찾지 못했습니다");
         Files.writeString(out.resolve("index.json"), "{\"updated\":\"" + today + "\",\"months\":" + MONTHS
                 + ",\"regions\":[\n" + String.join(",\n", index) + "\n]}\n");
-        System.out.println("저장 완료: 지역 " + regions.size() + "곳, 단지·면적 " + total + "개");
+        System.out.println("저장 완료: 지역 " + regions.size() + "곳, 단지·면적 " + total + "개, 위치를 찾은 것 " + located + "개");
+    }
+
+    /** 면적대별 거래가 중간값(만원): 전체, 60㎡ 이하, 60~85㎡, 85㎡ 초과. homes.js의 SIZES와 순서가 같다. */
+    private static String medians(List<Home> homes) {
+        double[][] sizes = {{0, 999}, {0, 60}, {60, 85}, {85, 999}};
+        return Arrays.stream(sizes).map(size -> {
+            long[] prices = homes.stream().map(Home::latest)
+                    .filter(t -> t.areaM2() > size[0] && t.areaM2() <= size[1])
+                    .mapToLong(Trade::priceMan).sorted().toArray();
+            return String.valueOf(prices.length == 0 ? 0 : prices[prices.length / 2]);
+        }).collect(Collectors.joining(",", "[", "]"));
+    }
+
+    /** 지도에 쓸 가운데 점(at)과 범위(box: 남, 서, 북, 동). 위치를 아는 단지가 없으면 비운다. */
+    private static String area(List<Place> spots) {
+        if (spots.isEmpty()) return "";
+        DoubleSummaryStatistics lat = spots.stream().mapToDouble(Place::lat).summaryStatistics();
+        DoubleSummaryStatistics lon = spots.stream().mapToDouble(Place::lon).summaryStatistics();
+        return ",\"at\":[%.5f,%.5f],\"box\":[%.5f,%.5f,%.5f,%.5f]".formatted(lat.getAverage(), lon.getAverage(),
+                lat.getMin(), lon.getMin(), lat.getMax(), lon.getMax());
     }
 }
