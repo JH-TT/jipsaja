@@ -21,6 +21,17 @@ python3 -m http.server -d dist              # http://localhost:8000
 
 실거래가 자료가 없어도 예산 계산은 동작합니다.
 
+## 화면 스타일
+
+색, 글자 크기, 표, 입력은 `site/style.css`에 있습니다. 새 화면도 여기 있는 것을 먼저 씁니다.
+
+- 색은 변수로만 씁니다. 강조색(`--roof`)은 누를 수 있는 것과 대출 금액에만 쓰고, 그림자와 그라데이션은 쓰지 않습니다.
+- 카드로 감싸지 않고 여백과 1px 선(`--line`)으로 나눕니다. 모서리는 `--radius`입니다.
+- 화면 제목 `h2.title`, 묶음 이름 `h3`, 결과 금액 `.lead` + `.big`, 보조 설명 `.hint`
+- 이름과 값은 `dl > div > dt + dd`, 합계를 펼쳐 보는 줄은 `details.sum`
+- 입력은 `.field` 안에 `label`, `.money`(또는 `select`, 체크박스), `.hint`, `details.help` 순서로 넣습니다.
+- 버튼은 기본이 강조색이고, 덜 중요한 버튼은 `.quiet`입니다.
+
 ## 배포
 
 `main`에 올리거나 매일 오전 6시(한국 시간)가 되면 GitHub Actions가 자료를 모아 GitHub Pages에 배포합니다.
