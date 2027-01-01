@@ -1,6 +1,7 @@
 // '몸테크' 화면과 단지 상세의 몸테크 설명: 낡은 단지를 골라 새 아파트와의 값 차이와 위험을 보여 준다
 import { RULES, ask, walk } from './ai.js';
 import { ENV, eok, esc, median, minutes, points } from './homes.js';
+import { pinMap } from './pins.js';
 
 const $ = id => document.getElementById(id);
 const MAN = 10000;
@@ -115,12 +116,13 @@ export function rebuildBox(box, apt, home, list) {
   ask(box.querySelector('[data-ask]'), prompt(apt, home, fresh), '재건축 단계와 위험 조사하기');
 }
 
-export function setupRebuild({ state, save, input, maxAffordable, homes, AREAS }) {
+export function setupRebuild({ state, save, input, maxAffordable, homes, AREAS, onPlan }) {
   const wait = state.wait = { place: '전체', size: '40-999', age: '30', years: '15', ...state.wait };
   if (!PLACES.includes(wait.place)) wait.place = '전체';
   if (!SIZES[wait.size]) wait.size = '40-999';
   if (!AGES[wait.age]) wait.age = '30';
   if (!YEARS[wait.years]) wait.years = '15';
+  const pins = pinMap($('wait-map'), { onPick: ({ apt, home }) => homes.open(apt, home) });
   let apts = null, lost = 0, ticket = 0;
 
   const fill = (id, options) => $(id).replaceChildren(...options.map(([value, text]) => new Option(text, value)));
@@ -166,10 +168,10 @@ export function setupRebuild({ state, save, input, maxAffordable, homes, AREAS }
     if (!apts) return;
     homes.refresh();
     const { found, best, skipped } = choose();
-    $('wait-list').replaceChildren(...best.map(({ apt, home, fresh }) => {
+    $('wait-list').replaceChildren(...best.map(({ apt, home, fresh }, i) => {
       const li = document.createElement('li'), button = document.createElement('button');
       button.type = 'button';
-      button.innerHTML = `<b>${esc(apt.name)}</b><b>${eok(home.p)}</b><span>${esc(apt.region.name)} ${esc(apt.dong)} · ${Math.floor(home.m)}㎡</span><span>${ageOf(apt)}년 됨</span>
+      button.innerHTML = `<b>${i + 1}. ${esc(apt.name)}</b><b>${eok(home.p)}</b><span>${esc(apt.region.name)} ${esc(apt.dong)} · ${Math.floor(home.m)}㎡</span><span>${ageOf(apt)}년 됨</span>
         <span class="wide">${stageOf(apt) ? `재건축 ${stageOf(apt)[0]} · ` : ''}${fresh ? `${fresh.near ? '같은 동' : '같은 시군구'} 새 아파트보다 ${eok(fresh.gap)} 쌈` : '비교할 새 아파트 적음'}${apt.env?.[0] ? ` · 지하철역 ${minutes(apt.env[0][0])}분` : ''} · 최근 거래 ${dealsOf(apt)}건</span>`;
       button.addEventListener('click', () => homes.open(apt, home));
       li.append(button);
@@ -178,6 +180,7 @@ export function setupRebuild({ state, save, input, maxAffordable, homes, AREAS }
     $('wait-summary').textContent = (best.length
       ? `예산 안의 낡은 단지 ${found.length.toLocaleString('ko-KR')}곳 가운데 먼저 살펴볼 ${best.length}곳이에요. 재건축 단계가 적혀 있지 않은 곳은 진행 중인지 확인되지 않은 곳이에요.`
       : '조건에 맞는 단지가 없어요. 나이나 지역, 집 크기를 넓혀 보세요.') + (skipped ? ` 이미 많이 진행되어 지금 사면 새집을 못 받거나 곧 이사를 나가야 할 수 있는 ${skipped}곳은 뺐어요.` : '') + (lost ? ` 지역 ${lost}곳은 자료를 불러오지 못해 빠졌어요.` : '');
+    if (state.plan === 'wait') pins.show(best);
   }
 
   $('wait').addEventListener('submit', async e => {
@@ -214,6 +217,8 @@ export function setupRebuild({ state, save, input, maxAffordable, homes, AREAS }
     state.plan = dataset.plan;
     save();
     showPlan();
+    onPlan();
+    render();
   });
   showPlan();
   return render;

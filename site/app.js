@@ -146,7 +146,7 @@ $('reset').addEventListener('click', () => {
 
 const homes = initHomes({ state, save, input, quote, maxAffordable, won, comma });
 const renderAdvice = setupAdvice({ state, save, input, maxAffordable, won, homes, AREAS });
-const renderRebuild = setupRebuild({ state, save, input, maxAffordable, homes, AREAS });
+const renderRebuild = setupRebuild({ state, save, input, maxAffordable, homes, AREAS, onPlan: renderAdvice });
 
 const renderLoans = setupLoans({ state, save, input, won, row, costs, comma, digits, formatMoney, AREAS, LIMITS, onArea: setArea });
 

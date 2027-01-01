@@ -1,4 +1,4 @@
-// 지도 그리기만 맡는다. 무엇을 보여 줄지는 homes.js가 정한다.
+// 지도 그리기만 맡는다. 무엇을 보여 줄지는 homes.js와 pins.js가 정한다.
 import * as maplibregl from './vendor/maplibre-gl.mjs';
 
 const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -16,19 +16,23 @@ async function style() {
   return json;
 }
 
-export async function createMap(container, { center, zoom, onMove }) {
+/** inPage: 글 사이에 놓인 지도. 한 손가락은 화면을 넘기고 두 손가락으로 지도를 움직인다. */
+export async function createMap(container, { center, zoom, onMove, inPage = false }) {
   const map = new maplibregl.Map({
     container, center, zoom, style: await style(),
     minZoom: 7.5, maxZoom: 18, maxBounds: [[125, 36], [128.8, 39]],
     dragRotate: false, pitchWithRotate: false, touchPitch: false,
-    attributionControl: { compact: true },
+    attributionControl: { compact: true }, cooperativeGestures: inPage,
     locale: { 'GeolocateControl.FindMyLocation': '내 위치', 'GeolocateControl.LocationNotAvailable': '위치를 알 수 없음',
-      'NavigationControl.ZoomIn': '확대', 'NavigationControl.ZoomOut': '축소', 'AttributionControl.ToggleAttribution': '지도 출처' },
+      'NavigationControl.ZoomIn': '확대', 'NavigationControl.ZoomOut': '축소', 'AttributionControl.ToggleAttribution': '지도 출처',
+      'CooperativeGesturesHandler.MobileHelpText': '두 손가락으로 지도를 움직이세요',
+      'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl을 누른 채 스크롤하면 확대돼요',
+      'CooperativeGesturesHandler.MacHelpText': '⌘를 누른 채 스크롤하면 확대돼요' },
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-  map.addControl(new maplibregl.GeolocateControl({ fitBoundsOptions: { maxZoom: 14.5 } }), 'top-right');
-  map.on('moveend', onMove);
+  if (!inPage) map.addControl(new maplibregl.GeolocateControl({ fitBoundsOptions: { maxZoom: 14.5 } }), 'top-right');
+  if (onMove) map.on('moveend', onMove);
   dark.addEventListener('change', async () => map.setStyle(await style()));
 
   let markers = new Map();
@@ -38,6 +42,12 @@ export async function createMap(container, { center, zoom, onMove }) {
     center: () => map.getCenter(),
     resize: () => map.resize(),
     fly: (at, z) => map.flyTo({ center: [at[1], at[0]], zoom: z, duration: 500 }),
+    /** 모든 위치가 보이게 맞춘다. 핀은 위치에서 위로 그려져 위쪽 여백을 더 둔다. */
+    fit(places, maxZoom = 14) {
+      const bounds = new maplibregl.LngLatBounds();
+      for (const [lat, lng] of places) bounds.extend([lng, lat]);
+      map.fitBounds(bounds, { padding: { top: 56, bottom: 28, left: 36, right: 52 }, maxZoom, duration: 0 });
+    },
     /** pins: {id, at: [위도, 경도], top, bottom, on, label, pick}. 앞에 있는 것일수록 위에 그린다. */
     draw(pins) {
       const next = new Map();
