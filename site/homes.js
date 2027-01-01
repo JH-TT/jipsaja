@@ -3,11 +3,11 @@ const $ = id => document.getElementById(id);
 const MAN = 10000;
 /** 가까운 시설별 배점. 걸어서 near분 이내면 만점, far분 이상이면 0점. 순서는 Surroundings.KINDS와 같다. */
 const ENV = [
-  { name: '지하철역', weight: 35, near: 5, far: 25 },
-  { name: '초등학교', weight: 20, near: 5, far: 20 },
-  { name: '마트', weight: 15, near: 5, far: 20 },
+  { name: '지하철역', weight: 40, near: 5, far: 25 },
+  { name: '초등학교', weight: 25, near: 5, far: 20 },
+  { name: '마트', weight: 10, near: 5, far: 20 },
   { name: '공원', weight: 15, near: 5, far: 20 },
-  { name: '병원·의원', weight: 15, near: 5, far: 20 },
+  { name: '병원', weight: 10, near: 10, far: 40 },
 ];
 const WALK = 1.3 / 67; // 길은 직선보다 약 1.3배 멀고, 1분에 67m(시속 4km)를 걷는다고 본다
 const ZOOM = { dong: 11, home: 13.5 };
@@ -21,7 +21,7 @@ const points = (e, i) => {
 };
 const scoreOf = env => env && Math.round(env.reduce((sum, e, i) => sum + points(e, i), 0));
 const median = list => list.length ? [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] : 0;
-const eok = man => man >= 9950 ? `${(man / MAN).toFixed(1).replace(/\.0$/, '')}억` : `${Math.round(man / 100) * 100}만`;
+const eok = man => man >= 9950 ? `${(man / MAN).toFixed(1).replace(/\.0$/, '')}억` : `${(Math.round(man / 100) * 100).toLocaleString('ko-KR')}만`;
 const day = iso => `${iso.slice(2, 4)}.${iso.slice(5, 7)}.${iso.slice(8)}`;
 
 export function initHomes({ state, save, input, quote, won, comma }) {
@@ -118,11 +118,16 @@ export function initHomes({ state, save, input, quote, won, comma }) {
     if (ticket !== turn) return;
     const apts = loaded.flatMap(list => list ?? []).filter(a => visible(a.at))
       .map(apt => ({ apt, home: pick(apt) })).filter(x => x.home);
+    // 위치를 모르는 단지도 같은 동의 단지가 보이면 그 동의 수에 넣는다
+    const dongOf = apt => `${apt.region.code}|${apt.dong}`, inView = new Set(apts.map(x => dongOf(x.apt)));
+    const lost = loaded.flatMap(list => list ?? []).filter(a => !a.at && inView.has(dongOf(a)))
+      .map(apt => ({ apt, home: pick(apt) })).filter(x => x.home);
     const affordable = apts.filter(x => fits(x.home)).length;
     if (zoom < ZOOM.home) {
-      const dongs = Map.groupBy(apts, x => `${x.apt.region.code}|${x.apt.dong}`);
+      const dongs = Map.groupBy([...apts, ...lost], x => dongOf(x.apt));
       map.draw([...dongs].map(([id, list]) => {
-        const at = [0, 1].map(k => list.reduce((sum, x) => sum + x.apt.at[k], 0) / list.length);
+        const placed = list.filter(x => x.apt.at);
+        const at = [0, 1].map(k => placed.reduce((sum, x) => sum + x.apt.at[k], 0) / placed.length);
         const ok = list.filter(x => fits(x.home)), price = eok(median((ok.length ? ok : list).map(x => x.home.p)));
         const dong = list[0].apt.dong.split(' ').at(-1);
         return { id, at, top: dong, bottom: ok.length ? `${ok.length}곳 · ${price}` : price, on: ok.length > 0,
@@ -134,9 +139,11 @@ export function initHomes({ state, save, input, quote, won, comma }) {
         label: `${apt.name}, ${won(home.p * MAN)}, 환경 점수 ${apt.score}점`, pick: () => open(apt, home),
       })));
     }
+    const hidden = lost.filter(x => fits(x.home)).length, close = zoom >= ZOOM.home;
     $('map-note').textContent = loaded.includes(null) ? '일부 지역을 불러오지 못했어요. 지도를 움직이면 다시 불러와요.'
-      : apts.length ? `이 화면에 예산 안의 단지가 ${comma(affordable)}곳 있어요. ${zoom < ZOOM.home ? '동네를' : '가격을'} 눌러 보세요.`
-      : '이 화면에는 예산 안에서 거래된 집이 없어요. 지도를 옮기거나 예산 넘는 집도 켜 보세요.';
+      : !apts.length ? '이 화면에는 예산 안에서 거래된 집이 없어요. 지도를 옮기거나 예산 넘는 집도 켜 보세요.'
+      : close ? `예산 안의 단지 ${comma(affordable)}곳이 보여요.${hidden ? ` 위치를 못 찾은 ${comma(hidden)}곳은 목록에만 있어요.` : ''}`
+      : '숫자는 예산 안의 단지 수와 거래가 중간값이에요. 동네를 누르면 단지가 보여요.';
   }
 
   /* 목록 */
@@ -203,10 +210,10 @@ export function initHomes({ state, save, input, quote, won, comma }) {
     const scored = regions.get(apt.region.code).filter(a => a.env);
     const average = Math.round(scored.reduce((sum, a) => sum + a.score, 0) / scored.length);
     const env = apt.env ? `<p class="score"><b>${apt.score}</b>점 <span>${esc(apt.region.name)} 평균 ${average}점</span></p>
-      <dl>${apt.env.map((e, i) => row(`${ENV[i].name}${e ? `<small>${esc(e[1])}</small>` : ''}`,
+      <dl>${apt.env.map((e, i) => row(`${ENV[i].name}${e ? `<small>${esc(e[1])}${i === 0 && !e[1].endsWith('역') ? '역' : ''}</small>` : ''}`,
         `${e ? `걸어서 ${minutes(e[0])}분` : '3km 안에 없음'}<small>${Math.round(points(e, i))}/${ENV[i].weight}점</small>`)).join('')}</dl>
-      <details class="help"><summary>점수를 매기는 방법</summary><p>가까울수록 높은 점수예요. 걸어서 5분 안이면 만점이고, 지하철역은 25분, 나머지는 20분이 넘으면 0점입니다. 지하철역 35점, 초등학교 20점, 나머지는 15점씩이에요.</p>
-      <p>걷는 시간은 직선거리로 어림한 값이라 언덕, 큰길, 단지 입구 위치에 따라 달라요. 소음, 학군, 치안은 점수에 없어요. 시설 위치는 OpenStreetMap 자료라 빠진 곳이 있을 수 있습니다.</p></details>`
+      <details class="help"><summary>점수를 매기는 방법</summary><p>가까울수록 높은 점수예요. ${ENV.map(k => `${k.name} ${k.near}분 안이면 ${k.weight}점, ${k.far}분이 넘으면 0점`).join(', ')}입니다.</p>
+      <p>걷는 시간은 직선거리로 어림한 값이라 언덕, 큰길, 단지 입구 위치에 따라 달라요. 소음, 학군, 치안은 점수에 없어요. 동네 의원은 자료가 부족해 빼고 병원만 봅니다. 시설 위치는 OpenStreetMap 자료라 빠진 곳이 있을 수 있어요.</p></details>`
       : '<p class="hint">이 단지의 위치를 찾지 못해 점수를 매기지 못했어요.</p>';
     const note = compare(apt, home), place = encodeURIComponent(`${apt.region.name} ${apt.dong} ${apt.name}`);
     $('detail-body').innerHTML = `<h2 class="title" tabindex="-1">${esc(apt.name)}</h2>

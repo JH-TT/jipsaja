@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /** 최근 실거래를 모아 앱이 읽는 JSON 파일로 저장한다. 사용법: Main [저장할 폴더] */
@@ -47,8 +48,12 @@ public final class Main {
             total += homes.size();
             List<String> rows = new ArrayList<>();
             List<Place> spots = new ArrayList<>();
+            Map<String, Long> names = homes.stream().map(Home::latest)
+                    .collect(Collectors.groupingBy(Locator::twinKey, Collectors.mapping(Trade::apt,
+                            Collectors.collectingAndThen(Collectors.toSet(), set -> (long) set.size()))));
             for (Home home : homes) {
-                Place at = locator.find(region.code(), home.latest());
+                boolean twins = names.get(Locator.twinKey(home.latest())) > 1;
+                Place at = locator.find(region.code(), home.latest(), twins);
                 if (at != null) spots.add(at);
                 rows.add(home.json(at, surroundings));
             }

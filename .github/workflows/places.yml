@@ -2,9 +2,6 @@ name: 위치 자료 갱신
 # 단지, 역, 학교 위치를 OpenStreetMap에서 다시 받아 places.tsv로 커밋한다. 몇 달에 한 번 직접 실행한다.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-hqbkoo]
-    paths: [collector/src/main/java/kr/jipsaja/collector/PlaceUpdater.java]
 permissions:
   contents: write
 jobs:

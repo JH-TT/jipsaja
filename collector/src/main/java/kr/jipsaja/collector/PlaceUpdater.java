@@ -79,13 +79,23 @@ public final class PlaceUpdater {
             boolean boundary = c[3].equals("administrative");
             if (boundary && codes.containsKey(name)) {
                 region = codes.get(name);
-            } else if (!name.matches("[0-9A-Za-z-]{0,4}동?")) { // "101동" 같은 건물 번호는 뺀다
+            } else if (wanted(kind, name) && !name.matches("[0-9A-Za-z-]{0,4}동?")) { // "101동" 같은 건물 번호는 뺀다
                 places.add(new Place(boundary || kind == Kind.APT && !c[2].isBlank() ? Kind.DONG : kind, region,
                         Double.parseDouble(c[0]), Double.parseDouble(c[1]), name));
             }
         }
         System.out.println(kind + " " + places.size());
         return places;
+    }
+
+    /** 의원은 지도에 일부만 올라 있어 거리를 재면 틀리므로 병원만 쓴다. 마트로 잘못 적힌 편의점도 뺀다. */
+    private static boolean wanted(Kind kind, String name) {
+        return switch (kind) {
+            case HOSPITAL -> name.matches(".*(병원|의료원).*")
+                    && !name.matches(".*(치과|한방|한의|동물|요양|정신|알콜|알코올|의원|약국|장례|주차).*");
+            case MART -> !name.matches("(?i).*(GS ?25|CU|씨유|세븐 ?일레븐|7-?eleven|이마트 ?24|편의점|미니스톱|하이마트|귀금속|디지털프라자|베스트샵).*");
+            default -> true;
+        };
     }
 
     private String query(String body) throws IOException, InterruptedException {

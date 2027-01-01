@@ -4,7 +4,7 @@
 .switch .hint{margin:0}
 .switch select{width:auto;flex:none}
 
-#map{height:max(340px,calc(100dvh - 372px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:8px calc(-1*var(--gutter)) 0;background:var(--field);color:#16181c}
+#map{height:max(340px,calc(100dvh - 390px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:8px calc(-1*var(--gutter)) 0;background:var(--field);color:#16181c}
 #map-note{min-height:42px}
 .pin{width:auto;min-height:0;display:block;padding:3px 8px;border:1px solid var(--dim);border-radius:6px;background:var(--bg);color:var(--ink);text-align:center;line-height:1.25;white-space:nowrap}
 .pin b{display:block;font-size:14px;font-weight:700}
@@ -19,7 +19,7 @@
 #homes button{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-items:start;gap:2px 16px;padding:12px 0;border-radius:0;background:none;color:var(--ink);font-weight:400;text-align:left}
 #homes b{font-weight:600}
 #homes span{color:var(--dim);font-size:14px}
-#homes :nth-child(even){justify-self:end}
+#homes button>:nth-child(even){justify-self:end}
 #homes .bad{color:var(--bad)}
 
 #detail{width:100%;max-width:600px;max-height:88dvh;margin:auto auto 0;padding:0 var(--gutter) calc(24px + env(safe-area-inset-bottom));border:0;border-radius:12px 12px 0 0;background:var(--bg);color:var(--ink);overscroll-behavior:contain}

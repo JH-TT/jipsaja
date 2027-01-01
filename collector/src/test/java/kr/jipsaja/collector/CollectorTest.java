@@ -63,13 +63,19 @@ class CollectorTest {
                 place(Place.Kind.APT, 37.60, 127.05, "같은이름"),
                 place(Place.Kind.APT, 37.500, 127.05, "둘"), place(Place.Kind.APT, 37.515, 127.05, "둘"),
                 place(Place.Kind.APT, 37.500, 127.05, "101동")));
-        assertEquals(37.503, locator.find("11680", trade("대치동", "시험마을(2단지)2차")).lat(), 1e-9);
-        assertEquals(37.501, locator.find("11680", trade("대치동", "대치시험마을1")).lat(), 1e-9);
-        assertNull(locator.find("11680", trade("대치동", "시험마을3단지")), "단지 번호가 다르면 다른 곳이다");
-        assertNull(locator.find("11680", trade("먼동", "시험마을1단지")), "다른 동의 같은 이름은 쓰지 않는다");
-        assertNull(locator.find("11680", trade("대치동", "같은이름")), "동에서 너무 멀다");
-        assertNull(locator.find("11680", trade("대치동", "둘")), "후보가 서로 떨어져 있으면 포기한다");
-        assertNull(locator.find("11740", trade("대치동", "시험마을1단지")));
+        assertEquals(37.503, locator.find("11680", trade("대치동", "시험마을(2단지)"), false).lat(), 1e-9);
+        assertEquals(37.501, locator.find("11680", trade("대치동", "대치시험마을1"), false).lat(), 1e-9);
+        assertEquals(37.502, locator.find("11680", trade("대치동", "시험마을"), false).lat(), 1e-9, "두 단지의 가운데");
+        assertNull(locator.find("11680", trade("대치동", "시험마을(5단지)"), false));
+        assertEquals("sk뷰", Locator.normalize("에스케이 VIEW 아파트 101동~103동"));
+        assertEquals("은마", Locator.normalize("은마(103동)"));
+        assertNull(locator.find("11680", trade("대치동", "시험마을3단지"), false), "단지 번호가 다르면 다른 곳이다");
+        assertNull(locator.find("11680", trade("먼동", "시험마을1단지"), false), "다른 동의 같은 이름은 쓰지 않는다");
+        assertNull(locator.find("11680", trade("대치동", "같은이름"), false), "동에서 너무 멀다");
+        assertNull(locator.find("11680", trade("대치동", "둘"), false), "후보가 서로 떨어져 있으면 포기한다");
+        assertEquals(37.501, locator.find("11680", trade("대치동", "대치1단지시험마을(12-3)"), false).lat(), 1e-9);
+        assertNull(locator.find("11680", trade("대치동", "대치1단지시험마을(12-3)"), true), "지번만 다른 같은 이름이 있다");
+        assertNull(locator.find("11740", trade("대치동", "시험마을1단지"), false));
     }
 
     @Test
