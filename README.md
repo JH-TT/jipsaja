@@ -50,6 +50,7 @@ python3 -m http.server -d dist              # http://localhost:8000
 
 - LTV, 스트레스 금리: `core`의 `Area`, `RateType`
 - 집값별 한도, DSR, 기준일: `core`의 `Calculator`
+- 디딤돌, 신생아 특례, 보금자리론의 자격·한도·금리: `core`의 `PolicyLoans`. 보금자리론 금리는 매달, 디딤돌 순자산 기준은 매년 바뀝니다.
 - 규제지역 지정: `collector/src/main/resources/regions.csv`와 `site/app.js`의 `AREAS`
 
 지방 스트레스 금리 0.75%p는 2027년 6월 30일까지입니다. 소득은 사용자의 기기에만 저장됩니다.

@@ -36,13 +36,19 @@ public final class Calculator {
             }
         }
 
+        return build(p, price, areaM2, loan, limit, ltv, p.ratePercent(), term, stressedRate(p, area));
+    }
+
+    /** 대출액이 정해진 뒤 세금, 부대비용, 월 상환액을 더한다. reviewRate는 상환 비율을 심사하는 금리. */
+    static Quote build(Profile p, long price, double areaM2, long loan, Limit limit, int ltv,
+                       double rate, int term, double reviewRate) {
         long tax = Costs.tax(price, areaM2, p.firstTime());
         long brokerage = Costs.brokerage(price);
         long required = price - loan + tax + brokerage + p.extraCost();
         double dsrPercent = p.annualIncome() == 0 ? 0
-                : (Loans.monthlyPayment(loan, stressedRate(p, area), term) + p.existingMonthlyPay())
+                : (Loans.monthlyPayment(loan, reviewRate, term) + p.existingMonthlyPay())
                         * 12 * 100.0 / p.annualIncome();
-        return new Quote(price, loan, Loans.monthlyPayment(loan, p.ratePercent(), term), tax, brokerage,
+        return new Quote(price, loan, Loans.monthlyPayment(loan, rate, term), tax, brokerage,
                 p.extraCost(), required, Math.max(0, required - p.cash()), limit, ltv, term, dsrPercent);
     }
 
