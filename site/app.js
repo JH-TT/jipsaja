@@ -51,7 +51,8 @@ const input = () => {
 function row(name, value) {
   return `<div><dt>${name}</dt><dd>${value}</dd></div>`;
 }
-const costs = q => row('취득 관련 세금', won(q.tax)) + row('중개보수(상한)', won(q.brokerage)) + row('기타 비용', won(q.extra));
+const costs = q => `<details class="sum"><summary><span>세금과 부대비용</span><span>${won(q.tax + q.brokerage + q.extra)}</span></summary>
+  <dl>${row('취득 관련 세금', won(q.tax))}${row('중개보수(상한)', won(q.brokerage))}${row('기타 비용', won(q.extra))}</dl></details>`;
 
 function renderBudget() {
   $('sample').hidden = state.own;
@@ -62,12 +63,11 @@ function renderBudget() {
     $('budget').innerHTML = '<p class="lead">지금 조건으로는</p><p class="big">살 수 있는 집이 없어요</p><p class="why">대출은 집값의 일부만 나와서 모은 돈이 필요해요. <a href="#profile">내 조건</a>에서 쓸 수 있는 돈을 확인해 보세요.</p>';
   } else {
     const q = JSON.parse(result), own = q.price - q.loan;
-    $('budget').innerHTML = `<p class="lead">살 수 있는 가장 비싼 집</p><p class="big">${won(q.price)}</p>
-      <div class="house"><svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 50 0l50 20z" fill="currentColor"/></svg>
-      <div class="bar"><div style="flex:${own}"><small>내 돈</small>${won(own)}</div>${q.loan ? `<div style="flex:${q.loan}"><small>대출</small>${won(q.loan)}</div>` : ''}</div></div>
+    $('budget').innerHTML = `<p class="lead">살 수 있는 집값</p><p class="big">${won(q.price)}</p>
+      <div class="bar" aria-hidden="true"><i style="flex:${own}"></i>${q.loan ? `<i style="flex:${q.loan}"></i>` : ''}</div>
+      <dl>${row('<span class="key">내 돈</span>', won(own))}${row('<span class="key loan">대출</span>', won(q.loan))}${row(`매달 갚을 돈(${q.term}년)`, won(q.monthly))}</dl>${costs(q)}
       <p class="why">${LIMITS[q.limit](q)}</p>
-      <p class="hint">${AREAS[state.area][1]}</p>
-      <dl>${row('매달 갚을 돈', won(q.monthly))}${row('대출 기간', `${q.term}년`)}${costs(q)}</dl>`;
+      <details class="help"><summary>${AREAS[state.area][0]}에 해당하는 곳</summary><p>${AREAS[state.area][1]}</p></details>`;
   }
   renderCheck();
 }
@@ -77,8 +77,8 @@ function renderCheck() {
   $('price-hint').textContent = man ? won(man * MAN) : '';
   if (!man) return void ($('checked').innerHTML = '');
   const q = JSON.parse(quote(input(), state.area, man * MAN, 84.9));
-  $('checked').innerHTML = `<p class="verdict">${q.shortfall ? `${won(q.shortfall)}이 모자라요` : '살 수 있어요'}</p>
-    <dl>${row('최대 대출', won(q.loan))}${row('필요한 내 돈', won(q.requiredCash))}${row('매달 갚을 돈', won(q.monthly))}${costs(q)}</dl>`;
+  $('checked').innerHTML = `<p class="verdict${q.shortfall ? ' bad' : ''}">${q.shortfall ? `${won(q.shortfall)}이 모자라요` : '살 수 있어요'}</p>
+    <dl>${row('최대 대출', won(q.loan))}${row('필요한 내 돈', won(q.requiredCash))}${row('매달 갚을 돈', won(q.monthly))}</dl>${costs(q)}`;
 }
 
 function fillProfile() {
