@@ -69,7 +69,7 @@ public final class ParcelUpdater {
         return new DataInputStream(new BufferedInputStream(file.getInputStream(file.getEntry(name)), 1 << 16));
     }
 
-    /** DBF에서 거래된 지번과 대지의 줄 번호를 찾는다. A3 법정동 이름, A5 지번과 지목("1-3대"), A7 시군구코드. */
+    /** DBF에서 거래된 지번과 대지의 줄 번호를 찾는다. A2 법정동코드(앞 다섯 자리가 시군구), A3 법정동 이름, A5 지번과 지목("1-3대"). */
     private static Map<Integer, String> lands(DataInputStream in, Set<String> traded,
             Map<Integer, String> siblings) throws IOException {
         ByteBuffer head = read(in, 32);
@@ -90,7 +90,7 @@ public final class ParcelUpdater {
             String land = text(row, columns.get("A5"));
             if (land.length() < 2) continue;
             String jibun = land.substring(0, land.length() - 1).strip();
-            String region = text(row, columns.get("A7")), full = text(row, columns.get("A3"));
+            String region = text(row, columns.get("A2")).substring(0, 5), full = text(row, columns.get("A3"));
             String key = region + "\t" + dong(full) + "\t" + jibun;
             if (land.endsWith("대") || traded.contains(key)) found.put(i, key);
             if (mains.contains(main(key))) siblings.put(i, main(key));
