@@ -10,9 +10,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import kr.jipsaja.collector.Place.Kind;
 
 /**
@@ -39,56 +41,73 @@ public final class PlaceUpdater {
 
     public static void main(String[] args) throws Exception {
         var updater = new PlaceUpdater();
-        var lines = new TreeSet<String>();
+        var places = new ArrayList<Place>();
         for (var facility : FACILITIES.entrySet()) {
-            lines.addAll(updater.query(facility.getKey(), "", "(" + facility.getValue().replace("BOX", BOX) + ");"));
+            places.addAll(read(facility.getKey(), Map.of(),
+                    updater.query("(" + facility.getValue().replace("BOX", BOX) + ");out center;")));
         }
-        for (Region region : Region.loadAll()) {
-            String name = region.name().substring(region.name().indexOf(' ') + 1);
-            String area = "area[admin_level=4][name=\"" + PROVINCES.get(region.province()) + "\"]->.p;"
-                    + "rel(area.p)[boundary=administrative][name=\"" + name + "\"];map_to_area->.a;";
-            lines.addAll(updater.query(Kind.APT, region.code(), area
+        for (var province : PROVINCES.entrySet()) {
+            Map<String, String> codes = Region.loadAll().stream().filter(r -> r.province().equals(province.getKey()))
+                    .collect(Collectors.toMap(r -> r.name().substring(r.name().indexOf(' ') + 1), Region::code));
+            // 시군구마다 그 경계(relation)를 먼저 쓰고 이어서 안에 있는 단지와 동을 쓴다
+            List<Place> found = read(Kind.APT, codes, updater.query(
+                    "area[admin_level=4][name=\"" + province.getValue() + "\"]->.p;"
+                    + "rel(area.p)[boundary=administrative][name~\"^(" + String.join("|", codes.keySet()) + ")$\"]->.r;"
+                    + "foreach.r->.x(.x out center;.x map_to_area->.a;"
                     + "(wr(area.a)[building=apartments][name];nwr(area.a)[landuse=residential][name];"
                     + "nwr(area.a)[residential][name];"
                     + "rel(area.a)[boundary=administrative][admin_level~\"^(8|9|10)$\"][name];"
-                    + "node(area.a)[place~\"^(suburb|quarter|neighbourhood|village|town)$\"][name];);"));
+                    + "node(area.a)[place~\"^(suburb|quarter|neighbourhood|village|town)$\"][name];);out center;);"));
+            places.addAll(found);
+            var seen = found.stream().map(Place::region).collect(Collectors.toSet());
+            codes.forEach((name, code) -> { if (!seen.contains(code)) System.out.println("찾지 못한 시군구: " + name); });
         }
+        var lines = places.stream().map(Place::tsv).collect(Collectors.toCollection(TreeSet::new));
         Path out = Path.of(args.length > 0 ? args[0] : "collector/src/main/resources/places.tsv");
         Files.writeString(out, "# (c) OpenStreetMap contributors, ODbL 1.0\n" + String.join("\n", lines) + "\n");
         System.out.println("저장 완료: " + lines.size() + "곳");
     }
 
-    private List<String> query(Kind kind, String region, String body) throws IOException, InterruptedException {
-        String ql = "[out:csv(::lat,::lon,place,boundary,name;false;\"\\t\")][timeout:180];" + body + "out center;";
-        var request = HttpRequest.newBuilder(URI.create(URL)).timeout(Duration.ofMinutes(4))
+    /** codes(시군구 이름 → 코드)가 있으면, 시군구 이름이 나온 줄부터는 그 시군구에 속한 것으로 읽는다. */
+    static List<Place> read(Kind kind, Map<String, String> codes, String csv) {
+        var places = new ArrayList<Place>();
+        String region = "";
+        for (String line : csv.lines().toList()) {
+            String[] c = line.split("\t", 5);
+            if (c.length < 5 || c[0].isBlank()) continue;
+            String name = c[4].strip();
+            boolean boundary = c[3].equals("administrative");
+            if (boundary && codes.containsKey(name)) {
+                region = codes.get(name);
+            } else if (!name.matches("[0-9A-Za-z-]{0,4}동?")) { // "101동" 같은 건물 번호는 뺀다
+                places.add(new Place(boundary || kind == Kind.APT && !c[2].isBlank() ? Kind.DONG : kind, region,
+                        Double.parseDouble(c[0]), Double.parseDouble(c[1]), name));
+            }
+        }
+        System.out.println(kind + " " + places.size());
+        return places;
+    }
+
+    private String query(String body) throws IOException, InterruptedException {
+        String ql = "[out:csv(::lat,::lon,place,boundary,name;false;\"\t\")][timeout:300];" + body;
+        var request = HttpRequest.newBuilder(URI.create(URL)).timeout(Duration.ofMinutes(6))
                 .header("User-Agent", "jipsaja-place-updater")
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString("data=" + URLEncoder.encode(ql, StandardCharsets.UTF_8)))
                 .build();
         for (int attempt = 1; ; attempt++) {
+            Thread.sleep(Duration.ofSeconds(attempt == 1 ? 10 : 60)); // 무료 공용 서버라 천천히 묻는다
             String problem;
-            String csv = null;
             try {
                 HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-                problem = "HTTP " + response.statusCode();
-                if (response.statusCode() == 200 && !response.body().contains("runtime error")) csv = response.body();
+                if (response.statusCode() == 200 && !response.body().contains("runtime error")) return response.body();
+                problem = "HTTP " + response.statusCode() + " " + response.body().lines()
+                        .filter(line -> line.contains("rror")).findFirst().orElse("");
             } catch (IOException e) {
                 problem = e.toString();
             }
-            if (csv != null) {
-                List<String> found = csv.lines().map(line -> line.split("\t", 5))
-                        .filter(c -> c.length == 5 && !c[0].isBlank() && !c[4].isBlank())
-                        .filter(c -> !c[4].strip().matches("[0-9A-Za-z-]{1,4}동?")) // "101동" 같은 건물 번호
-                        .map(c -> new Place(kind == Kind.APT && !(c[2] + c[3]).isBlank() ? Kind.DONG : kind, region,
-                                Double.parseDouble(c[0]), Double.parseDouble(c[1]), c[4].strip()).tsv())
-                        .toList();
-                System.out.println(kind + " " + region + " " + found.size());
-                Thread.sleep(1_000); // 무료 공용 서버라 천천히 묻는다
-                return found;
-            }
-            System.out.println(kind + " " + region + " 다시 시도: " + problem);
-            if (attempt == 6) throw new IOException("Overpass 요청 실패: " + problem);
-            Thread.sleep(Duration.ofSeconds(20L * attempt));
+            System.out.println("다시 시도: " + problem);
+            if (attempt == 3) throw new IOException("Overpass 요청 실패: " + problem);
         }
     }
 }

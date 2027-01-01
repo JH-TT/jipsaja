@@ -82,6 +82,20 @@ class CollectorTest {
         assertEquals(441, home.metersTo(near.get(Place.Kind.PARK)), 2);
     }
 
+    @Test
+    void 위치_자료를_시군구별로_읽는다() {
+        var places = PlaceUpdater.read(Place.Kind.APT, java.util.Map.of("강남구", "11680", "강동구", "11740"), """
+                37.49\t127.06\t\tadministrative\t강남구
+                37.50\t127.06\t\t\t은마아파트
+                37.50\t127.06\t\t\t101동
+                37.49\t127.05\t\tadministrative\t대치1동
+                37.53\t127.12\t\tadministrative\t강동구
+                37.52\t127.13\tquarter\t\t둔촌동
+                """);
+        assertEquals(List.of("APT\t11680\t37.50000\t127.06000\t은마아파트", "DONG\t11680\t37.49000\t127.05000\t대치1동",
+                "DONG\t11740\t37.52000\t127.13000\t둔촌동"), places.stream().map(Place::tsv).toList());
+    }
+
     static String item(String apt, String price, int day, String extra) {
         return "<item><aptNm>" + apt + "</aptNm><umdNm>시험동</umdNm><jibun>1</jibun><excluUseAr>84.97</excluUseAr>"
                 + "<buildYear>2010</buildYear><floor>7</floor><dealYear>2026</dealYear><dealMonth>12</dealMonth><dealDay>"
