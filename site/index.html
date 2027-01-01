@@ -72,7 +72,7 @@
   </section>
 
   <section id="view-homes" hidden>
-    <h2 class="title">예산 안의 아파트</h2>
+    <h2 class="title">내 예산으로 찾는 아파트</h2>
     <div id="homes-ready" hidden>
       <div class="areas" role="group" aria-label="보기 방식" id="modes"><button type="button" data-mode="map">지도</button><button type="button" data-mode="list">목록</button></div>
       <div class="filters">
@@ -80,8 +80,14 @@
         <div><label for="size">전용면적</label><select id="size">
           <option value="0-999">전체</option><option value="0-60">60㎡ 이하</option>
           <option value="60-85">60~85㎡</option><option value="85-999">85㎡ 초과</option></select></div>
+        <div><label for="below">예산 아래로</label><select id="below" aria-describedby="range">
+          <option value="all">제한 없이</option><option value="3000">−3,000만원까지</option><option value="5000">−5,000만원까지</option>
+          <option value="10000">−1억원까지</option><option value="20000">−2억원까지</option><option value="30000">−3억원까지</option></select></div>
+        <div><label for="above">예산 위로</label><select id="above" aria-describedby="range">
+          <option value="0">예산까지만</option><option value="3000">+3,000만원까지</option><option value="5000">+5,000만원까지</option>
+          <option value="10000">+1억원까지</option><option value="20000">+2억원까지</option><option value="30000">+3억원까지</option><option value="all">제한 없이</option></select></div>
       </div>
-      <div class="switch"><label for="over">예산 넘는 집도 보기</label><input id="over" type="checkbox"></div>
+      <p class="hint" id="range"></p>
       <div id="home-map">
         <p class="hint" id="map-note" aria-live="polite">불러오는 중이에요.</p>
         <div id="map"></div>
