@@ -17,6 +17,12 @@ const LIMITS = {
 // 2026년 11월 은행 신규취급 평균: 고정형 5.01%, 변동형 4.91%
 const SAMPLE = { income: 6000, cash: 20000, existingPay: 0, monthlyLimit: 0, extraCost: 300,
   firstTime: true, rateType: 'HYBRID_5Y', rate: 5.01, term: 30 };
+const RATE_TYPES = {
+  HYBRID_5Y: '처음 5년은 금리가 그대로이고, 그 뒤에는 시장 금리를 따라 보통 6개월이나 1년마다 바뀌어요.',
+  PERIODIC_5Y: '5년마다 그때의 시장 금리로 바뀌고, 다음 5년 동안 그대로예요.',
+  VARIABLE: '보통 6개월이나 1년마다 시장 금리를 따라 바뀌어요. 금리가 오르면 매달 갚을 돈도 늘어요.',
+  FIXED: '다 갚을 때까지 금리가 바뀌지 않아 매달 갚을 돈이 같아요.',
+};
 const MONEY = ['income', 'cash', 'existingPay', 'monthlyLimit', 'extraCost'];
 const MAX_MAN = 10_000_000; // 1,000억원
 
@@ -79,6 +85,11 @@ function fillProfile() {
   for (const k of MONEY) $(k).value = comma(state.profile[k]);
   for (const k of ['rateType', 'rate', 'term']) $(k).value = state.profile[k];
   $('firstTime').checked = state.profile.firstTime;
+  describeRateType();
+}
+
+function describeRateType() {
+  $('rateType-hint').textContent = RATE_TYPES[state.profile.rateType];
 }
 
 function formatMoney(el) {
@@ -98,7 +109,10 @@ $('profile').addEventListener('input', ({ target: el }) => {
     el.setAttribute('aria-invalid', !valid);
     if (!valid) return;
     p.rate = rate;
-  } else p.rateType = el.value;
+  } else {
+    p.rateType = el.value;
+    describeRateType();
+  }
   state.own = true;
   save();
   renderBudget();

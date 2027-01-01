@@ -56,3 +56,8 @@ details li{margin-bottom:6px}details ul{padding-left:20px}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px max(16px,calc(50% - 300px)) calc(6px + env(safe-area-inset-bottom))}
 nav a{display:grid;place-items:center;min-height:48px;border-radius:12px;color:var(--dim);text-decoration:none;font-weight:600}
 nav a[aria-current]{color:var(--roof)}
+.help{margin:2px 0 0;border:0;padding:0;font-size:15px}
+.help summary{display:inline-block;min-height:44px;padding-block:10px;color:var(--roof);font-size:14px}
+.help p{margin:0 0 10px}
+.toggle+.hint{margin-top:0}
+.pair{align-items:start}
