@@ -142,7 +142,7 @@ $('reset').addEventListener('click', () => {
   renderBudget();
 });
 
-const renderHomes = initHomes({ state, save, input, quote, won, comma });
+const renderHomes = initHomes({ state, save, input, quote, maxAffordable, won, comma });
 
 const renderLoans = setupLoans({ state, save, input, won, row, costs, comma, digits, formatMoney, AREAS, LIMITS, onArea: setArea });
 

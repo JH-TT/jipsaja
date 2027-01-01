@@ -4,7 +4,8 @@
 .switch .hint{margin:0}
 .switch select{width:auto;flex:none}
 
-#map{height:max(340px,calc(100dvh - 390px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:8px calc(-1*var(--gutter)) 0;background:var(--field);color:#16181c}
+#map{isolation:isolate;height:max(340px,calc(100dvh - 468px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:8px calc(-1*var(--gutter)) 0;background:var(--field);color:#16181c}
+#range{margin-top:8px}
 #map-note{min-height:42px}
 .pin{width:auto;min-height:0;display:block;padding:3px 8px;border:1px solid var(--dim);border-radius:6px;background:var(--bg);color:var(--ink);text-align:center;line-height:1.25;white-space:nowrap}
 .pin b{display:block;font-size:14px;font-weight:700}
