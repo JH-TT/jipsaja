@@ -36,6 +36,7 @@ export function initHomes({ state, save, input, quote, maxAffordable, won, comma
   delete state.over;
   if (!SIZES.includes(state.size)) state.size = SIZES[0];
 
+  let projects = {}; // 시군구코드 → [동, 단지, 재건축 단계, 구역 이름] 목록
   let index = null, map = null, opening = false, shown = 0, listed = [], me = null, turn = 0;
   const budgets = new Map(); // 지역 구분 → 지금 조건의 예산(만원)
   const regions = new Map(); // 시군구코드 → 단지 목록(불러오는 중이면 Promise)
@@ -84,7 +85,8 @@ export function initHomes({ state, save, input, quote, maxAffordable, won, comma
     const all = new Map();
     for (const row of rows) {
       const id = [region.code, row.d, row.n, row.y].join('|');
-      if (!all.has(id)) all.set(id, { id, region, name: row.n, dong: row.d, year: row.y, at: row.a, env: row.e, score: scoreOf(row.e), homes: [] });
+      if (!all.has(id)) all.set(id, { id, region, name: row.n, dong: row.d, year: row.y, at: row.a, env: row.e, score: scoreOf(row.e), homes: [],
+        project: projects[region.code]?.find(([dong, name]) => dong === row.d && name === row.n && row.y <= 2002) });
       all.get(id).homes.push({ ...row, area: region.area });
     }
     for (const apt of all.values()) apt.homes.sort((a, b) => a.m - b.m);
@@ -317,7 +319,8 @@ export function initHomes({ state, save, input, quote, maxAffordable, won, comma
 
   async function start() {
     try {
-      const res = await fetch('data/index.json');
+      const [res, stages] = await Promise.all(['index', 'projects'].map(name => fetch(`data/${name}.json`)));
+      if (stages.ok) projects = await stages.json();
       if (res.ok) index = await res.json();
     } catch { /* 자료가 아직 없거나 오프라인 */ }
     $('homes-ready').hidden = !index;

@@ -9,8 +9,19 @@ const LEGAL_AGE = 30; // 재건축을 추진할 수 있는 나이
 const NEW_AGE = 10;   // 이보다 젊으면 새 아파트로 보고 비교한다
 const MIN_DEALS = 3;  // 거래가 이보다 적으면 값을 믿기 어렵고 작은 단지일 때가 많다
 const LOW_FLOOR = 5;
-/** 후보 점수의 비중. gap 새 아파트와의 값 차이, age 나이, place 환경, low 층수, deals 거래 수 */
-const WEIGHTS = { gap: .35, age: .2, place: .25, low: .1, deals: .1 };
+/** 국토교통부 목록의 단계 번호 → 이름, 점수, 쉬운 설명. Projects.Project와 같은 번호다. */
+const STAGES = {
+  2: ['정비구역 지정', .7, '재건축할 땅으로 정해진 첫 단계예요. 아직 조합이 없어요.'],
+  3: ['추진위원회 구성', .8, '조합을 만들려고 준비하는 단계예요.'],
+  4: ['조합설립인가', .9, '주민들이 조합을 세웠어요. 새집까지는 아직 여러 단계가 남았어요.'],
+  17: ['사업시행자 지정', .9, '조합 대신 신탁회사 같은 곳이 사업을 맡았어요.'],
+  5: ['사업시행인가', 1, '지을 집의 계획을 허가받았어요.'],
+  6: ['관리처분인가', 1, '곧 이사를 나가고 헐게 돼요. 들어가 살 수 있는 기간이 짧아요.'],
+  7: ['착공', 1, '이미 공사를 시작했어요.'],
+};
+const STAGE_DATE = '2026년 7월';
+/** 후보 점수의 비중. stage 재건축 단계, gap 새 아파트와의 값 차이, age 나이, place 환경, low 층수, deals 거래 수 */
+const WEIGHTS = { stage: .25, gap: .25, age: .1, place: .2, low: .1, deals: .1 };
 const PLACES = ['전체', '서울', '경기', '인천'];
 const SIZES = { '40-999': '40㎡ 이상 모두', '40-60': '40~60㎡', '60-85': '60~85㎡', '85-999': '85㎡ 초과' };
 const AGES = { 30: '30년 넘은 곳', 25: '25년 넘은 곳', 40: '40년 넘은 곳' };
@@ -28,6 +39,14 @@ const dealsOf = apt => apt.homes.reduce((sum, h) => sum + h.c, 0);
 /** 거래된 층 가운데 가장 높은 층. 실제 최고 층은 더 높을 수 있다. */
 const topFloor = apt => Math.max(...apt.homes.flatMap(h => h.h.map(([, , floor]) => floor)));
 
+const stageOf = apt => STAGES[apt.project?.[2]];
+/** 지금 사면 몸테크가 안 되는 까닭. late 곧 헐림, member 조합원이 못 될 수 있음. 괜찮으면 ''. */
+function blocked(apt) {
+  const stage = apt.project?.[2];
+  if (!stage) return '';
+  return stage === 6 || stage === 7 ? 'late' : apt.region.area === 'REGULATED' && stage >= 4 ? 'member' : '';
+}
+
 /** 같은 동(모자라면 같은 시군구)에 있는 새 아파트의 비슷한 면적 중간값(만원). 세 곳이 안 되면 null. */
 function newNearby(apt, home, list) {
   const fresh = list.filter(a => a !== apt && a.year && ageOf(a) <= NEW_AGE);
@@ -41,6 +60,7 @@ function newNearby(apt, home, list) {
 function scoreOf(apt, fresh, meanEnv) {
   const top = topFloor(apt);
   const part = {
+    stage: stageOf(apt)?.[1] ?? 0,
     // 분담금은 수억원이라 차이가 5억원은 되어야 만점. 시군구 전체와 비교하면 동네 차이가 섞여 절반만 믿는다
     gap: fresh ? clamp(fresh.gap / 50000) * (fresh.near ? 1 : .5) : 0,
     age: clamp((ageOf(apt) - 25) / 20),
@@ -56,7 +76,7 @@ function prompt(apt, home, fresh) {
 
 알고 있는 정보
 - ${apt.year}년 준공(${ageOf(apt)}년), 전용 ${Math.floor(home.m)}㎡, 최근 실거래 ${eok(home.p)}
-${fresh ? `- ${fresh.where}의 ${NEW_AGE}년 이내 새 아파트 비슷한 면적 ${fresh.count}곳의 최근 거래 중간값: ${eok(fresh.price)}\n` : ''}${apt.env?.[0] ? `- ${walk(apt.env, 0)}\n` : ''}
+${stageOf(apt) ? `- 국토교통부가 ${STAGE_DATE}에 공개한 목록의 "${apt.project[3]}" 구역과 이름이 맞음: ${stageOf(apt)[0]} 단계\n` : ''}${fresh ? `- ${fresh.where}의 ${NEW_AGE}년 이내 새 아파트 비슷한 면적 ${fresh.count}곳의 최근 거래 중간값: ${eok(fresh.price)}\n` : ''}${apt.env?.[0] ? `- ${walk(apt.env, 0)}\n` : ''}
 이 순서로 짧게 알려 줘.
 1. 결론: 해볼 만함, 더 확인 필요, 피하는 게 나음 중 하나와 이유
 2. 재건축이나 재개발, 리모델링의 지금 단계와 날짜. 구청 고시나 정비사업 정보몽땅을 먼저 찾아 줘. 소문만 있으면 그렇다고 써 줘.
@@ -80,13 +100,17 @@ export function rebuildBox(box, apt, home, list) {
   const gap = !fresh ? '근처에서 거래된 새 아파트가 적어 값을 비교하지 못했어요.'
     : fresh.gap > 0 ? `새집을 받을 때 더 내는 돈(분담금)이 <b>${eok(fresh.gap)}</b>을 넘으면, 지금 새 아파트를 사는 것보다 돈이 더 들어요. 기다리는 동안의 이자와 이사비, 재건축부담금까지 생각하면 여유는 더 작아요.`
     : '근처 새 아파트보다 싸지 않아요. 재건축 기대가 이미 값에 들어 있을 수 있어요.';
+  const stage = stageOf(apt), block = blocked(apt);
+  const member = '조합설립인가 뒤에 사면 새 아파트를 못 받고 돈으로만 돌려받을 수 있어요(현금청산). 파는 사람이 10년 보유하고 5년 거주한 1주택자인 경우처럼 예외도 있어요.';
   box.innerHTML = `<h3>몸테크로 본다면</h3>
-    <dl>${row('지은 지', `${age}년<small>${age >= LEGAL_AGE ? '재건축을 추진할 수 있는 나이' : `재건축 추진까지 약 ${LEGAL_AGE - age}년 남음`}</small>`)}
+    ${block ? `<p class="verdict bad">${block === 'late' ? '들어가 살며 기다리기에는 늦었어요' : '지금 사면 새집을 못 받을 수 있어요'}</p>` : ''}
+    <dl>${stage ? row(`재건축 단계<small>${STAGE_DATE} 공개 자료</small>`, `${stage[0]}<small>${esc(apt.project[3])}</small>`) : ''}${row('지은 지', `${age}년<small>${age >= LEGAL_AGE ? '재건축을 추진할 수 있는 나이' : `재건축 추진까지 약 ${LEGAL_AGE - age}년 남음`}</small>`)}
     ${fresh ? row(`근처 새 아파트<small>${esc(fresh.where)}, ${NEW_AGE}년 이내 ${fresh.count}곳 중간값</small>`, `${eok(fresh.price)}<small>${fresh.gap > 0 ? `${eok(fresh.gap)} 비쌈` : '이 집보다 싸거나 같음'}</small>`) : ''}
     ${row('거래된 가장 높은 층', `${top}층<small>${top <= LOW_FLOOR ? '낮은 단지라면 새로 지을 여유가 큰 편' : top > 15 ? '이미 높으면 새로 지을 여유가 작은 편' : '층수만으로는 알기 어려움'}</small>`)}</dl>
+    ${stage ? `<p class="why">${stage[2]} 단지 이름으로 맞춘 결과라 같은 곳이 맞는지 주소로 확인하세요.</p>` : ''}
     <p class="why">${gap}${fresh && !fresh.near ? ' 같은 동에 새 아파트가 적어 시군구 전체와 비교했으니, 동네 차이도 섞여 있어요.' : ''}</p>
-    <ul class="tips">${apt.region.area === 'REGULATED' ? '<li><b>조합이 이미 세워졌는지 꼭 먼저 확인하세요.</b> 이곳은 투기과열지구라, 조합설립인가 뒤에 사면 새 아파트를 못 받고 돈으로만 돌려받을 수 있어요(현금청산). 파는 사람이 10년 보유하고 5년 거주한 1주택자인 경우처럼 예외도 있어요.</li><li>토지거래허가구역이라 허가를 받고 직접 들어가 살아야 해요.</li>' : '<li>조합이 세워졌는지, 지금 사도 조합원이 될 수 있는지 조합과 구청이나 시청에 확인하세요.</li>'}
-    <li>이 앱은 재건축이 실제로 진행 중인지 몰라요. ${seoul ? '<a href="https://cleanup.seoul.go.kr" target="_blank" rel="noopener">정비사업 정보몽땅</a>에서 단지 이름을 찾아보고, 없으면 구청에 물어보세요.' : '시청이나 구청의 재건축 담당 부서에 물어보세요.'}</li></ul><div data-ask></div>
+    <ul class="tips">${apt.region.area === 'REGULATED' ? `<li><b>${block ? '파는 사람이 예외에 해당하는지 계약 전에 조합에 꼭 확인하세요.' : '조합이 세워졌는지 꼭 먼저 확인하세요.'}</b> 이곳은 투기과열지구라, ${member}</li><li>토지거래허가구역이라 허가를 받고 직접 들어가 살아야 해요.</li>` : '<li>조합이 세워졌는지, 지금 사도 조합원이 될 수 있는지 조합과 구청이나 시청에 확인하세요.</li>'}
+    <li>${stage ? '자료가 나온 뒤에 단계가 바뀌었을 수 있어요.' : `국토교통부 목록(${STAGE_DATE})에서 이 단지를 찾지 못했어요. 아직 시작하지 않았거나 이름이 달라서 못 찾은 것일 수 있어요.`} ${seoul ? '<a href="https://cleanup.seoul.go.kr" target="_blank" rel="noopener">정비사업 정보몽땅</a>에서 지금 단계를 찾아보고, 없으면 구청에 물어보세요.' : '시청이나 구청의 재건축 담당 부서에 물어보세요.'}</li></ul><div data-ask></div>
     <p class="hint">이 단지의 정보만 보내고 내 소득과 예산은 보내지 않아요.</p>`;
   ask(box.querySelector('[data-ask]'), prompt(apt, home, fresh), '재건축 단계와 위험 조사하기');
 }
@@ -108,6 +132,7 @@ export function setupRebuild({ state, save, input, maxAffordable, homes, AREAS }
 
   function choose() {
     const own = input(), budget = {}, [min, max] = wait.size.split('-').map(Number), found = [];
+    let skipped = 0;
     for (const area of Object.keys(AREAS)) {
       const q = maxAffordable(own, area);
       if (q) budget[area] = JSON.parse(q).price / MAN;
@@ -122,6 +147,7 @@ export function setupRebuild({ state, save, input, maxAffordable, homes, AREAS }
         if (!fit.length) continue;
         const home = fit.reduce((a, b) => b.c > a.c || b.c === a.c && b.p > a.p ? b : a), fresh = newNearby(apt, home, list);
         if (fresh && fresh.gap <= 0) continue; // 새 아파트보다 싸지 않으면 기다릴 까닭이 없다
+        if (blocked(apt)) { skipped++; continue; }
         found.push({ apt, home, fresh, score: scoreOf(apt, fresh, mean) });
       }
     }
@@ -132,26 +158,26 @@ export function setupRebuild({ state, save, input, maxAffordable, homes, AREAS }
       used.set(apt.region, n + 1);
       return n < PER_REGION;
     }).slice(0, SHOWN);
-    return { found, best };
+    return { found, best, skipped };
   }
 
   function render() {
     $('wait-years-hint').textContent = YEARS[wait.years];
     if (!apts) return;
     homes.refresh();
-    const { found, best } = choose();
+    const { found, best, skipped } = choose();
     $('wait-list').replaceChildren(...best.map(({ apt, home, fresh }) => {
       const li = document.createElement('li'), button = document.createElement('button');
       button.type = 'button';
       button.innerHTML = `<b>${esc(apt.name)}</b><b>${eok(home.p)}</b><span>${esc(apt.region.name)} ${esc(apt.dong)} · ${Math.floor(home.m)}㎡</span><span>${ageOf(apt)}년 됨</span>
-        <span class="wide">${fresh ? `${fresh.near ? '같은 동' : '같은 시군구'} 새 아파트보다 ${eok(fresh.gap)} 쌈` : '비교할 새 아파트 적음'}${apt.env?.[0] ? ` · 지하철역 ${minutes(apt.env[0][0])}분` : ''} · 최근 거래 ${dealsOf(apt)}건</span>`;
+        <span class="wide">${stageOf(apt) ? `재건축 ${stageOf(apt)[0]} · ` : ''}${fresh ? `${fresh.near ? '같은 동' : '같은 시군구'} 새 아파트보다 ${eok(fresh.gap)} 쌈` : '비교할 새 아파트 적음'}${apt.env?.[0] ? ` · 지하철역 ${minutes(apt.env[0][0])}분` : ''} · 최근 거래 ${dealsOf(apt)}건</span>`;
       button.addEventListener('click', () => homes.open(apt, home));
       li.append(button);
       return li;
     }));
     $('wait-summary').textContent = (best.length
-      ? `예산 안의 낡은 단지 ${found.length.toLocaleString('ko-KR')}곳 가운데 먼저 살펴볼 ${best.length}곳이에요. 재건축이 확정된 곳이라는 뜻은 아니에요.`
-      : '조건에 맞는 단지가 없어요. 나이나 지역, 집 크기를 넓혀 보세요.') + (lost ? ` 지역 ${lost}곳은 자료를 불러오지 못해 빠졌어요.` : '');
+      ? `예산 안의 낡은 단지 ${found.length.toLocaleString('ko-KR')}곳 가운데 먼저 살펴볼 ${best.length}곳이에요. 재건축 단계가 적혀 있지 않은 곳은 진행 중인지 확인되지 않은 곳이에요.`
+      : '조건에 맞는 단지가 없어요. 나이나 지역, 집 크기를 넓혀 보세요.') + (skipped ? ` 이미 많이 진행되어 지금 사면 새집을 못 받거나 곧 이사를 나가야 할 수 있는 ${skipped}곳은 뺐어요.` : '') + (lost ? ` 지역 ${lost}곳은 자료를 불러오지 못해 빠졌어요.` : '');
   }
 
   $('wait').addEventListener('submit', async e => {
