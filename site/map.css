@@ -14,13 +14,13 @@
 #map .maplibregl-ctrl-group{box-shadow:none;border:1px solid #d5d8dd}
 #map .maplibregl-ctrl-group button{width:40px;min-height:40px;height:40px;border-radius:0}
 
-#homes{list-style:none;margin:12px 0 0;padding:0}
-#homes li{border-top:1px solid var(--line)}
-#homes button{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-items:start;gap:2px 16px;padding:12px 0;border-radius:0;background:none;color:var(--ink);font-weight:400;text-align:left}
-#homes b{font-weight:600}
-#homes span{color:var(--dim);font-size:14px}
-#homes button>:nth-child(even){justify-self:end}
-#homes .bad{color:var(--bad)}
+.homes{list-style:none;margin:12px 0 0;padding:0}
+.homes li{border-top:1px solid var(--line)}
+.homes button{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-items:start;gap:2px 16px;padding:12px 0;border-radius:0;background:none;color:var(--ink);font-weight:400;text-align:left}
+.homes b{font-weight:600}
+.homes span{color:var(--dim);font-size:14px}
+.homes button>:nth-child(even){justify-self:end}
+.homes .bad{color:var(--bad)}
 
 #detail{width:100%;max-width:600px;max-height:88dvh;margin:auto auto 0;padding:0 var(--gutter) calc(24px + env(safe-area-inset-bottom));border:0;border-radius:12px 12px 0 0;background:var(--bg);color:var(--ink);overscroll-behavior:contain}
 #detail::backdrop{background:#0006}
@@ -35,3 +35,9 @@
 #detail dt{color:var(--ink)}
 .tips{margin:8px 0 0;padding-left:20px;font-size:15px}
 .tips li{margin-bottom:8px}
+
+/* 추천과 Claude에게 묻기 */
+#wish select,#wish-work{width:190px}
+.homes .wide{grid-column:1/-1;justify-self:start!important}
+.prompt{white-space:pre-wrap;padding:12px;border-radius:var(--radius);background:var(--field);font-size:14px}
+button:disabled{opacity:.5;cursor:default}

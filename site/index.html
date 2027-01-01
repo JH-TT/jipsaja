@@ -89,7 +89,7 @@
       <div id="home-list" hidden>
         <div class="switch"><p class="hint" id="homes-summary" aria-live="polite"></p>
           <select id="sort" aria-label="정렬"><option value="price">비싼 순</option><option value="score">환경 점수 순</option></select></div>
-        <ul id="homes"></ul>
+        <ul class="homes" id="homes"></ul>
         <button type="button" id="more" hidden>더 보기</button>
       </div>
       <details class="rules"><summary>처음 보는 말 풀이</summary>
@@ -110,9 +110,35 @@
     </div>
   </section>
 
+  <section id="view-advice" hidden>
+    <h2 class="title">내 예산으로 어디가 나을까</h2>
+    <p class="hint" id="advice-sample" hidden>지금은 예시 조건으로 골라요. <a href="#profile">내 조건</a>을 넣으면 내 예산으로 바뀝니다.</p>
+    <form id="wish">
+      <div class="field"><label for="wish-goal">중요하게 보는 것</label><select id="wish-goal"></select></div>
+      <div class="field"><label for="wish-place">지역</label><select id="wish-place"></select></div>
+      <div class="field"><label for="wish-size">전용면적</label><select id="wish-size"></select></div>
+      <div class="field"><label for="wish-years">살 기간</label><select id="wish-years"></select></div>
+      <div class="field"><label for="wish-work">출근하는 곳</label><input id="wish-work" aria-describedby="wish-work-hint" maxlength="40" autocomplete="off" placeholder="예: 판교역"><p class="hint" id="wish-work-hint">비워 둬도 돼요. 후보를 고를 때는 안 쓰고, Claude에게 물어볼 때만 함께 보내요.</p></div>
+      <button class="button" id="advice-go">후보 찾기</button>
+    </form>
+    <p class="why" id="advice-summary" aria-live="polite"></p>
+    <ul class="homes" id="advice-list"></ul>
+    <div id="advice-more" hidden>
+      <h3>AI 분석</h3>
+      <p class="why">지역의 앞날과 후보의 장단점, 지금 사는 게 나은지까지 Claude가 최신 자료를 찾아 정리해요.</p>
+      <p class="hint">위에서 고른 내용과 후보, 내 집값 예산, 대출 금액, 매달 갚을 돈을 보내요. 연소득, 모은 돈, 기존 대출은 적지 않지만 예산으로 짐작할 수는 있어요.</p>
+      <div id="advice-ask"></div>
+      <details class="rules"><summary>후보를 고르는 방법</summary>
+        <p>집값이 내 예산의 70~100%인 단지에서 생활시설 거리, 준공 연도, 최근 거래 수를 점수로 매겨요. 중요하게 보는 것을 바꾸면 비중이 바뀌고, 한 시군구에서는 2곳까지만 보여요.</p>
+        <p>거래가 많으면 나중에 팔기 쉬운 편이라 점수를 더 줘요. 위치를 모르는 단지는 그 지역의 평균 점수로 계산합니다.</p>
+        <p>집값이 오를 곳을 맞히는 점수가 아니에요. Claude의 답도 틀릴 수 있으니 출처를 열어 확인하고 계약 전에 직접 가 보세요.</p>
+      </details>
+    </div>
+  </section>
+
   <section id="view-profile" hidden>
     <h2 class="title">내 조건</h2>
-    <p class="hint">입력한 내용은 이 기기에만 저장되고 어디로도 보내지 않아요.</p>
+    <p class="hint">입력한 내용은 이 기기에만 저장돼요. 추천 화면에서 Claude에게 물어볼 때만 예산이 나가고, 보낼 내용을 먼저 볼 수 있어요.</p>
     <form id="profile">
       <h3>소득과 모은 돈</h3>
       <div class="field"><label for="income">세전 연소득</label><div class="money"><input id="income" aria-describedby="income-hint" inputmode="numeric" autocomplete="off"><span>만원</span></div><p class="hint" id="income-hint">세금과 보험료를 떼기 전 1년 소득이에요. 월급 통장에 찍히는 금액보다 커요.</p><details class="help"><summary>자세히</summary><p>직장인은 원천징수영수증의 총급여, 사업자는 소득금액증명의 소득금액을 보면 됩니다.</p><p>은행은 소득을 기준으로 1년에 갚을 수 있는 금액을 정하므로, 이 값이 크면 대출도 늘어요. 부부 소득을 합쳐 대출받을 계획이면 배우자 소득도 더하세요. 그때는 배우자의 대출 상환액도 아래에 더해야 해요.</p></details></div>
@@ -149,6 +175,7 @@
   <a href="#budget"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>예산</a>
   <a href="#loans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5M5 20h14M6.5 10v7M12 10v7M17.5 10v7"/></svg>대출</a>
   <a href="#homes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9v17M14 9h5v12M3 21h18M8.5 8h2M8.5 12h2M8.5 16h2"/></svg>아파트</a>
+  <a href="#advice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>추천</a>
   <a href="#profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>내 조건</a>
 </nav>
 <script type="module" src="app.js"></script>

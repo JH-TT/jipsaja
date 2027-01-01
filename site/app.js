@@ -1,4 +1,5 @@
 import { maxAffordable, quote, rulesAsOf } from './engine.js';
+import { setupAdvice } from './ai.js';
 import { initHomes } from './homes.js';
 import { setupLoans } from './loans.js';
 
@@ -142,12 +143,13 @@ $('reset').addEventListener('click', () => {
   renderBudget();
 });
 
-const renderHomes = initHomes({ state, save, input, quote, won, comma });
+const homes = initHomes({ state, save, input, quote, won, comma });
+const renderAdvice = setupAdvice({ state, save, input, maxAffordable, won, homes, AREAS });
 
 const renderLoans = setupLoans({ state, save, input, won, row, costs, comma, digits, formatMoney, AREAS, LIMITS, onArea: setArea });
 
 /* 화면 전환 */
-const VIEWS = ['budget', 'loans', 'homes', 'profile'];
+const VIEWS = ['budget', 'loans', 'homes', 'advice', 'profile'];
 function show() {
   const view = VIEWS.find(v => `#${v}` === location.hash) ?? 'budget';
   for (const v of VIEWS) $(`view-${v}`).hidden = v !== view;
@@ -155,7 +157,8 @@ function show() {
     if (a.hash === `#${view}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  if (view === 'homes') renderHomes();
+  if (view === 'homes') homes.render();
+  if (view === 'advice') renderAdvice();
   if (view === 'loans') renderLoans();
   scrollTo(0, 0);
 }
