@@ -11,6 +11,7 @@
 .pin b{display:block;font-size:14px;font-weight:700}
 .pin span{font-size:11px;font-weight:500}
 .pin.on{background:var(--roof);border-color:var(--roof);color:var(--on)}
+.pin.chosen{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .pin::before{content:"";position:absolute;inset:-4px}
 .maplibregl-map .maplibregl-ctrl-group{box-shadow:none;border:1px solid #d5d8dd}
 .maplibregl-map .maplibregl-ctrl-group button{width:40px;min-height:40px;height:40px;border-radius:0}
@@ -43,3 +44,8 @@
 .prompt{white-space:pre-wrap;padding:12px;border-radius:var(--radius);background:var(--field);font-size:14px}
 button:disabled{opacity:.5;cursor:default}
 .map{isolation:isolate;height:320px;margin:12px calc(-1*var(--gutter)) 0;background:var(--field);color:#16181c}
+.spot{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 8px;padding:8px 0}
+.spot p{display:contents}
+.spot b{grid-column:1/-1}
+.spot span{color:var(--dim);font-size:14px}
+.spot button{width:auto;min-height:44px;padding:0 12px;font-size:15px}

@@ -152,12 +152,12 @@ ${RULES} 집값은 아무도 확실히 맞힐 수 없으니 전망마다 근거�
       button.type = 'button';
       button.innerHTML = `<b>${i + 1}. ${esc(apt.name)}</b><b>${eok(home.p)}</b><span>${esc(apt.region.name)} ${esc(apt.dong)} · ${Math.floor(home.m)}㎡</span><span>${apt.year ? `${apt.year}년` : ''}</span>
         <span class="wide">${apt.env ? `${apt.env[0] ? `지하철역 ${minutes(apt.env[0][0])}분` : '3km 안에 지하철역 없음'} · 환경 ${apt.score}점` : '위치 모름'} · 최근 거래 ${deals}건</span>`;
-      button.addEventListener('click', () => homes.open(apt, home));
+      button.addEventListener('click', () => pins.focus({ apt, home }));
       li.append(button);
       return li;
     }));
     $('advice-summary').textContent = (best.length
-      ? `예산에 맞는 단지 ${found.length.toLocaleString('ko-KR')}곳 가운데 조건에 가까운 ${best.length}곳이에요. 지도나 목록에서 누르면 자세히 볼 수 있어요.`
+      ? `예산에 맞는 단지 ${found.length.toLocaleString('ko-KR')}곳 가운데 조건에 가까운 ${best.length}곳이에요. 목록에서 누르면 지도가 그곳으로 이동해요.`
       : '조건에 맞는 단지가 없어요. 집 크기나 지역을 넓혀 보세요.') + (lost ? ` 지역 ${lost}곳은 자료를 불러오지 못해 빠졌어요.` : '');
     if (state.plan === 'live') pins.show(best); // 몸테크를 보는 동안에는 지도 자리가 숨어 있다
     $('advice-more').hidden = !best.length;
