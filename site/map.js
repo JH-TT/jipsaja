@@ -4,6 +4,22 @@ import * as maplibregl from './vendor/maplibre-gl.mjs';
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const NAME = ['coalesce', ['get', 'name:ko'], ['get', 'name:nonlatin'], ['get', 'name']];
 
+/** 지하철역. 집값 핀보다 아래에 깔리도록 지도 그림의 일부로 넣는다. */
+function addStations(json) {
+  const [ink, paper] = dark.matches ? ['#e6e8eb', '#16181c'] : ['#16181c', '#ffffff'];
+  json.sources.stations = { type: 'geojson', data: new URL('data/stations.geojson', document.baseURI).href };
+  json.layers.push({
+    id: 'station-dot', type: 'circle', source: 'stations', minzoom: 10.5,
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 2, 14, 5], 'circle-color': paper,
+      'circle-stroke-color': ink, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10.5, 1, 14, 2] },
+  }, {
+    id: 'station-name', type: 'symbol', source: 'stations', minzoom: 12,
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 13,
+      'text-variable-anchor': ['top', 'right', 'left'], 'text-radial-offset': 0.7 },
+    paint: { 'text-color': ink, 'text-halo-color': paper, 'text-halo-width': 1.5 },
+  });
+}
+
 /** 영어와 한국어가 겹쳐 나오는 기본 지도를 한국어 이름만 나오게 바꾼다. */
 async function style() {
   const res = await fetch(`https://tiles.openfreemap.org/styles/${dark.matches ? 'dark' : 'positron'}`);
@@ -13,6 +29,7 @@ async function style() {
     const text = layer.layout?.['text-field'];
     if (text && JSON.stringify(text).includes('name')) layer.layout['text-field'] = NAME;
   }
+  addStations(json);
   return json;
 }
 

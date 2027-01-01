@@ -34,6 +34,7 @@ public final class Main {
     static void collect(TradeApi api, List<Region> regions, List<Place> places, Parcels parcels,
             LocalDate today, Path out) throws IOException, InterruptedException {
         Files.createDirectories(out);
+        Files.writeString(out.resolve("stations.geojson"), Stations.geoJson(places));
         List<String> index = new ArrayList<>();
         var locator = new Locator(places);
         var surroundings = new Surroundings(places);
